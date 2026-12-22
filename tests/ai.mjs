@@ -55,6 +55,19 @@ try {
   await enter('France')
   await say('Let us abolish tariffs on goods moving between our two countries for a year.')
   assert.match(await page.locator('.draft').textContent({ timeout: 3000 }), /Trade pact · 365 days/)
+  await click('Discard')
+  await say('Could we enter a mutual defense alliance for two years?')
+  assert.match(
+    await page.locator('.draft').textContent({ timeout: 3000 }),
+    /Defense alliance · 730 days/,
+  )
+  await click('Sign agreement')
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('world-order.1.auto')).security.bonds[0].kind,
+    ),
+    'Alliance',
+  )
   console.log('AI browser tests passed')
 } finally {
   await browser.close()

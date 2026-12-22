@@ -1,3 +1,4 @@
+import { blocked, type SecurityDeal } from './security.ts'
 import countries from './countries.json'
 import { destinations, keyOf, marketWeight, marketsFor, trustBetween } from './relations.ts'
 import type { State, Deal } from './game.ts'
@@ -33,7 +34,12 @@ export type Dossier = {
   notes: string[]
   last?: Deal
 }
-export type Initiative = { id: string; kind: 'Trade' | 'Non-aggression'; day: number; text: string }
+export type Initiative = {
+  id: string
+  kind: SecurityDeal | 'Trade' | 'Non-aggression'
+  day: number
+  text: string
+}
 export function remember(s: State, id: string, description: string, note?: string) {
   const d = (s.memory[id] ??= { withdrawals: 0, refusals: 0, events: [], notes: [] })
   d.events = [...d.events, 'Day ' + s.day + ' · ' + description].slice(-12)
@@ -83,6 +89,7 @@ export function foreignTurn(s: State) {
     let best = -Infinity,
       b = ''
     for (const k of opts) {
+      if (blocked(s, a, k)) continue
       const prior = s.world[keyOf(a, k)]
       const trust = trustBetween(s, a, k)
       const energyMatch = agenda.energy !== fuels.has(k)
@@ -161,7 +168,7 @@ export function foreignTurn(s: State) {
     const buyers = actors.filter((x) => x.id !== s.player && !fuels.has(x.id))
     const a = buyers[(Math.floor(s.day / 8) + cycle) % buyers.length].id
     const supplier = [...fuels]
-      .filter((b) => b !== s.player && trustBetween(s, a, b) >= 40)
+      .filter((b) => b !== s.player && !blocked(s, a, b) && trustBetween(s, a, b) >= 40)
       .sort(
         (x, y) =>
           marketWeight(y, a) - marketWeight(x, a) || trustBetween(s, a, y) - trustBetween(s, a, x),

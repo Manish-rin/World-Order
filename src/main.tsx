@@ -1,3 +1,5 @@
+import { Defense, SecurityStatus, Control } from './Defense'
+import { blocked, securityEffects, isSecurity, securityText, warsOf, other, warWith } from './security'
 import { engineName, modelReady, applyTurn, interpret } from './intelligence'
 import { Dossier, Compare, Evidence } from './Dossier'
 import { interests } from './agents'
@@ -32,6 +34,7 @@ import {
   Settings,
   Shield,
   ShieldCheck,
+  Swords,
   TrendingUp,
   Users,
   Waypoints,
@@ -85,7 +88,7 @@ const nav: [string, LucideIcon][] = [
   ['Defense', Shield],
   ['Treaties', ScrollText],
 ]
-const icons = [MapIcon, Waypoints, TrendingUp, Zap]
+const icons = [MapIcon, Waypoints, TrendingUp, Zap, Swords]
 const slots = 'world-order.1.'
 function load(slot: string): State | null {
   try {
@@ -144,6 +147,7 @@ function App() {
   const [s, set] = useState(initial),
     [v, setV] = useState(home(initial.player)),
     [layer, setLayer] = useState<Layer>('Political')
+  const [target, selectTarget] = useState('')
   const [panel, open] = useState(''),
     [id, focus] = useState(partner(initial)),
     [query, search] = useState(''),
@@ -192,6 +196,11 @@ function App() {
   }
   const pick = (key: string, name = 'Country') => {
     focus(key)
+    if (key !== s.player && name === 'Country' && layer === 'Control') {
+      selectTarget(key)
+      show('Defense')
+      return
+    }
     show(key === s.player ? 'Overview' : name)
   }
   const act = (text: string) => {
@@ -250,7 +259,14 @@ function App() {
     return () => clearInterval(t)
   }, [speed, modalPause])
   useEffect(() => {
-    if (s.day === 31 && speed) {
+    const attacked = s.security.wars.find((w) => w.b === s.player && w.start === s.day)
+    if (attacked) {
+      run(0)
+      selectTarget(attacked.a)
+      setLayer('Control')
+      show('Defense')
+      notify(nations[attacked.a].name + ' declared war')
+    } else if (s.day === 31 && speed) {
       run(0)
       show('Crisis report')
     } else if (panel === 'Cabinet decision' && !decision(s)) show('')
@@ -267,6 +283,7 @@ function App() {
     const keys = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') show('')
       if (
+        ev.target instanceof HTMLSelectElement ||
         ev.target instanceof HTMLInputElement ||
         ev.target instanceof HTMLTextAreaElement ||
         ev.target instanceof HTMLButtonElement
@@ -299,6 +316,16 @@ function App() {
     deficit = remaining(s),
     unfilled = Math.max(0, deficit - pending(s)),
     buddy = partner(s)
+  const fronts = warsOf(s, s.player)
+  const openDefense = (id = '') => {
+    selectTarget(id)
+    show('Defense')
+  }
+  function locate(id: string) {
+    setV(home(id, v.globe))
+    setLayer('Control')
+    show('')
+  }
   const military = s.contracts.filter((t) => t.kind === 'Non-aggression' && t.status === 'Active')
   const label =
     panel === 'Country'
@@ -332,7 +359,8 @@ function App() {
     if (key === s.player) show('Overview')
     else pick(key, 'Talk')
   }
-  const incoming = s.inbox[0]
+  const incoming = s.inbox.find((m) => isSecurity(m.kind)) ?? s.inbox[0]
+  const invitation = s.inbox.find((m) => m.id === id)
   const sorted = s.news.slice(0, 3)
   const budgetEffect = effects(s, budget)
   const homeNation = panel === 'Overview' ? c : n
@@ -421,11 +449,13 @@ function App() {
                 if (name === 'World') {
                   setV(home(s.player, v.globe))
                   show('')
-                } else show(name)
+                } else if (name === 'Defense') openDefense()
+                else show(name)
               }}
             >
               <Icon />
               {name}
+              {name === 'Defense' && fronts.length > 0 && <i className="frontCount">{fronts.length}</i>}
             </button>
           ))}
         </aside>
@@ -460,6 +490,23 @@ function App() {
             </button>
             {!small && (
               <>
+                {fronts.length > 0 && (
+                  <button
+                    className="briefrow issue"
+                    onClick={() => openDefense(other(fronts[0], s.player))}
+                  >
+                    <span className="symbol">
+                      <Swords />
+                    </span>
+                    <span>
+                      <small>
+                        At war · {fronts.length} {fronts.length === 1 ? 'front' : 'fronts'}
+                      </small>
+                      Review military orders
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )}
                 {issue && (
                   <button className="briefrow issue" onClick={() => show('Cabinet decision')}>
                     <span className="symbol">
@@ -572,11 +619,13 @@ function App() {
         </div>
         {layer !== 'Political' && (
           <div className="legend glass">
-            {(layer === 'Energy'
-              ? ['#39948b Supplier', '#586679 Importer']
-              : layer === 'Economy'
-                ? ['#3a9186 GDP ≥ $1T', '#567b94 $100B–1T', '#68627b ≤ $100B']
-                : ['#388f77 Friendly', '#647789 Neutral', '#a45248 Strained', '#49575f Unassessed']
+            {(layer === 'Control'
+              ? ['#459a8a Ally', '#bb5149 War', '#926098 Sanctions', '#e4a44f Occupied']
+              : layer === 'Energy'
+                ? ['#39948b Supplier', '#586679 Importer']
+                : layer === 'Economy'
+                  ? ['#3a9186 GDP ≥ $1T', '#567b94 $100B–1T', '#68627b ≤ $100B']
+                  : ['#388f77 Friendly', '#647789 Neutral', '#a45248 Strained', '#49575f Unassessed']
             ).map((l) => (
               <span key={l}>
                 <i style={{ background: l.slice(0, 7) }} />
@@ -603,6 +652,34 @@ function App() {
                 </button>
               </div>
               <div className="body">
+                {panel === 'Defense' && (
+                  <Defense
+                    key={target}
+                    s={s}
+                    initial={target}
+                    pause={() => run(0)}
+                    update={(next) => {
+                      set(next)
+                      setLayer('Control')
+                    }}
+                    budget={() => show('Economy')}
+                    locate={locate}
+                    negotiate={(peer, kind) => {
+                      set(
+                        converse(
+                          s,
+                          peer,
+                          kind === 'Alliance'
+                            ? 'Propose a defense alliance'
+                            : kind === 'Peace'
+                              ? 'Propose a peace treaty'
+                              : 'Propose an armistice',
+                        ),
+                      )
+                      dialog(peer)
+                    }}
+                  />
+                )}
                 {panel === 'Compare relations' && (
                   <>
                     <Compare s={s} />
@@ -722,11 +799,16 @@ function App() {
                     />
                     {panel === 'Country' ? (
                       <>
+                        <SecurityStatus s={s} id={id} />
                         <Evidence s={s} a={s.player} b={id} />
                         <Row title="Available oil exports" value={pretty(capacity(s, id)) + ' bbl'} />
                         <button className="wide gold" onClick={() => dialog(id)}>
                           <Handshake />
                           Open diplomacy
+                        </button>
+                        <button className="wide line" onClick={() => openDefense(id)}>
+                          <Swords />
+                          Defense &amp; sanctions
                         </button>
                       </>
                     ) : (
@@ -776,20 +858,48 @@ function App() {
                       </button>
                       <span>Day {s.day}</span>
                     </div>
+                    <button className="securityLink" onClick={() => openDefense(id)}>
+                      <Swords size={14} />
+                      {warWith(s, s.player, id)
+                        ? 'At war · Review front and peace terms'
+                        : 'Alliances, sanctions & defense'}
+                      <ChevronRight size={14} />
+                    </button>
+                    {invitation && !draft && (
+                      <button
+                        className="securityLink"
+                        disabled={!!pendingText}
+                        onClick={() =>
+                          act(
+                            'Please draft your ' +
+                              (invitation.kind === 'Peace' ? 'peace treaty' : invitation.kind) +
+                              ' proposal.',
+                          )
+                        }
+                      >
+                        <Handshake size={14} />
+                        Review {invitation.kind.toLowerCase()} proposal
+                        <ChevronRight size={14} />
+                      </button>
+                    )}
                     <Dossier key={id} s={s} id={id} />
                     <div className="chat" ref={chat} aria-live="polite">
                       <p>
-                        {id === buddy
-                          ? 'We can discuss a trade pact or offer up to ' +
-                            pretty(capacity(s, id)) +
-                            ' barrels of oil at $' +
-                            price(s, id) +
-                            ' each. What are your terms?'
-                          : 'Welcome to the ' +
-                            n.name +
-                            ' delegation. Our priorities include ' +
-                            interests(id).focus +
-                            '.'}
+                        {warWith(s, s.player, id)
+                          ? 'We can discuss peace or a ceasefire along the current lines.'
+                          : blocked(s, s.player, id)
+                            ? 'Sanctions are interrupting normal trade.'
+                            : id === buddy
+                              ? 'We can discuss a trade pact or offer up to ' +
+                                pretty(capacity(s, id)) +
+                                ' barrels of oil at $' +
+                                price(s, id) +
+                                ' each. What are your terms?'
+                              : 'Welcome to the ' +
+                                n.name +
+                                ' delegation. Our priorities include ' +
+                                interests(id).focus +
+                                '.'}
                       </p>
                       {s.chats[id]?.map((m, i) => (
                         <p className={m.you ? 'me' : ''} key={i}>
@@ -815,6 +925,7 @@ function App() {
                       <div className="draft">
                         <small>Proposed agreement</small>
                         <b>{summary(draft)}</b>
+                        {isSecurity(draft.kind) && <p>{securityText(draft.kind)}</p>}
                         {draft.kind === 'Oil' && (
                           <p>
                             {money(cost(draft) * 0.2)} now · {money(cost(draft) * 0.8)} on{' '}
@@ -853,7 +964,9 @@ function App() {
                       {[
                         ['Oil', 'How much oil can you offer?'],
                         ['Trade', 'Propose a trade pact'],
-                        ['Peace', 'Sign a non-aggression pact'],
+                        warWith(s, s.player, id)
+                          ? ['Peace', 'Propose a peace treaty']
+                          : ['Peace', 'Sign a non-aggression pact'],
                         ['Aid', 'Offer development aid'],
                       ].map(([l, t]) => (
                         <button disabled={!!pendingText} key={l} onClick={() => act(t)}>
@@ -883,7 +996,7 @@ function App() {
                     <p className="note">
                       {enabled && ready
                         ? 'Type freely to negotiate with the local model. Shortcuts draft terms instantly. Only signed agreements take effect.'
-                        : 'Quick replies support oil, trade, peace and aid. For local AI, run the game on localhost with the local AI service or Ollama and qwen3:1.7b.'}
+                        : 'Quick replies support oil, trade, alliances, peace and aid. For local AI, run the game on localhost with the local AI service or Ollama and qwen3:1.7b.'}
                     </p>
                   </>
                 )}
@@ -977,6 +1090,10 @@ function App() {
                 {panel === 'Economy' && (
                   <>
                     <Row title="Available treasury" value={money(available(s))} />
+                    <Row
+                      title="Security costs / day"
+                      value={money((s.gdp * securityEffects(s, s.player).spending) / 365)}
+                    />
                     <Row title="Committed funds" value={money(reserved(s))} />
                     <Row title="GDP · simulated" value={money(s.gdp)} />
                     <h3>Annual budget</h3>
@@ -1019,19 +1136,22 @@ function App() {
                     </button>
                   </>
                 )}
-                {['Defense', 'Government'].includes(panel) && (
+                {panel === 'Government' && (
                   <>
                     <Row title="National stability" value={s.stability.toFixed(1) + ' / 100'} />
                     <Row title="Defense readiness" value={s.defense.toFixed(1) + ' / 100'} />
-                    <Row title="Security pacts" value={military.length} />
+                    <Row
+                      title="Security pacts"
+                      value={
+                        military.length +
+                        s.security.bonds.filter((b) => b.a === s.player || b.b === s.player).length
+                      }
+                    />
+                    <Control s={s} id={s.player} />
                     <p>
-                      {panel === 'Defense'
-                        ? 'Readiness changes by ' +
-                          e.defense.toFixed(2) +
-                          ' points per day based on defense funding. Releasing emergency fuel costs four readiness points. Security pacts improve stability.'
-                        : 'Public services, fuel shortages and security pacts affect public confidence. Stability is changing by ' +
-                          (e.stability - (available(s) < 0 ? 0.3 : 0)).toFixed(2) +
-                          ' points per day. Foreign affairs spending affects ties each week.'}
+                      {'Public services, fuel shortages and security pacts affect public confidence. Stability is changing by ' +
+                        (e.stability - (available(s) < 0 ? 0.3 : 0)).toFixed(2) +
+                        ' points per day. Foreign affairs spending affects ties each week.'}
                     </p>
                     {issue && (
                       <button className="wide gold" onClick={() => show('Cabinet decision')}>
@@ -1067,6 +1187,7 @@ function App() {
                           {nations[t.id].name}
                         </div>
                         <b>{summary(t)}</b>
+                        {isSecurity(t.kind) && <p>{securityText(t.kind)}</p>}
                         <p>
                           {t.status} · {date(t.start)} – {date(t.end)}
                           {t.kind === 'Oil' ? ' · ' + money(cost(t)) : ''}
@@ -1151,7 +1272,26 @@ function App() {
                       Open Diplomacy to compare countries or respond to offers. Expand a delegation’s
                       history to see its goals, trust score and sources. Local AI can discuss broader
                       proposals and recall earlier talks. Rules mode and shortcut buttons handle oil,
-                      aid, trade and non-aggression. Review every draft before signing.
+                      aid, trade, non-aggression, alliances and peace. Review every draft before signing.
+                    </p>
+                    <h3>Defense and territory</h3>
+                    <p>
+                      Choose Defense to mobilize reserves or issue orders. The Control layer shows wars,
+                      sanctions and allies. Stripes mark occupied sectors. Select a country there to
+                      manage relations. Each country has eight simulated sectors of equal strategic
+                      weight.
+                    </p>
+                    <p>
+                      Each front divides your forces. Advancing costs more. Holding conserves resources
+                      and withdrawing returns occupied territory. At 100% pressure one sector changes
+                      hands. Occupation reduces local production and costs the occupier money. Damage and
+                      displacement persist after combat.
+                    </p>
+                    <p>
+                      Allies automatically provide defensive assistance at a daily cost. War or sanctions
+                      cancel bilateral trade and pending oil deliveries, forfeiting deposits. Peace
+                      restores borders. Armistices preserve current control. Review worldwide decisions
+                      in Defense → World.
                     </p>
                     <h3>Run the clock</h3>
                     <p>

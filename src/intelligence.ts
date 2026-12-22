@@ -1,3 +1,4 @@
+import { bond, warWith, sanctions, occupied } from './security.ts'
 import { capacity, price, relationship, summary, copyState, nations, lead, type State } from './game.ts'
 import { interests, policy, pairContext, remember } from './agents.ts'
 import { baseline } from './relations.ts'
@@ -48,6 +49,14 @@ function context(s: State, id: string, text: string) {
     player: nations[s.player].name,
     day: s.day,
     agenda: interests(id),
+    security: {
+      atWar: !!warWith(s, s.player, id),
+      treaty: bond(s, id, s.player)?.kind,
+      playerSanctions: sanctions(s, s.player, id),
+      ourSanctions: sanctions(s, id, s.player),
+      ourSectorsHeldByPlayer: occupied(s, id, s.player),
+      playerSectorsWeHold: occupied(s, s.player, id),
+    },
     context: baseline(s.player, id).reason,
     trust: relationship(s, id),
     limits: policy(s, id),
@@ -158,6 +167,17 @@ function command(s: State, id: string, text: string, output?: Interpretation) {
   if (!proposal) return ''
   const term =
     literal.match(/\d+\s*(days?|weeks?|months?|years?)\b/i)?.[0] || (days ? days + ' days' : '')
+  if (/\b(declare war|impose sanctions|lift sanctions|mobilize)\b/i.test(literal)) return literal
+  if (
+    /armistice|cease.?fire|peace treaty|end (the )?(war|hostilities)|alliance|defen[cs]e pact|mutual defen[cs]e/i.test(
+      literal,
+    )
+  )
+    return literal
+  if (intent === 'alliance') return 'Defense alliance ' + term
+  if (intent === 'armistice') return 'Armistice ' + term
+  if (intent === 'settlement' || (intent === 'peace' && warWith(s, s.player, id)))
+    return 'Peace treaty ' + term
   if (intent === 'withdraw') cmd = 'Discard draft'
   if (intent === 'trade' || intent === 'peace')
     cmd = (intent === 'peace' ? 'Non-aggression pact' : 'Trade pact') + (term ? ' for ' + term : '')
@@ -195,7 +215,10 @@ export function applyTurn(s: State, id: string, text: string, output: Interpreta
     const counter = narrower
       ? 'We can offer a reduction in trade barriers. Full tariff elimination is outside this pact. '
       : ''
-    result.text = (rationale ? rationale + '\n\n' : '') + counter + result.text.trim()
+    result.text =
+      (rationale && !result.text.includes(rationale) ? rationale + '\n\n' : '') +
+      counter +
+      result.text.trim()
   } else {
     history.push({ you: true, text }, { you: false, text: answer })
   }

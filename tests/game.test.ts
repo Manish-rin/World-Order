@@ -295,3 +295,170 @@ test('natural treaty periods override inconsistent model durations', () => {
     assert.doesNotMatch(a.chats.FRA.at(-1)!.text, /cannot commit/)
   }
 })
+
+import {
+  allies,
+  bond,
+  occupied,
+  warWith,
+  orderState,
+  securityEffects,
+  sectors,
+  military,
+  sanctions,
+  supports,
+} from '../src/security'
+test('prior saves gain a security state with no retroactive wars', () => {
+  const a = newGame()
+  const old = JSON.parse(JSON.stringify(a))
+  delete old.security
+  assert.deepEqual(migrate(old), a)
+  assert.ok(all.every((n) => sectors[n.id].length === 8 && military(a, n.id).active > 0))
+})
+test('mobilization costs money, takes seven days, and stand-down releases reserves', () => {
+  const a = newGame(),
+    b = orderState(a, 'FRA', 'Mobilize')
+  assert.ok(b.cash < a.cash && b.stability < a.stability)
+  assert.equal(military(a, 'IND').active, military(b, 'IND').active)
+  assert.equal(orderState(b, 'FRA', 'Mobilize'), b)
+  const c = until(b, 8),
+    d = orderState(c, 'FRA', 'Stand down')
+  assert.equal(military(c, 'IND').active, military(a, 'IND').regular + military(a, 'IND').reserve)
+  assert.equal(military(d, 'IND').active, military(a, 'IND').active)
+  assert.ok(effects(d).balance > effects(c).balance)
+})
+test('sanctions interrupt oil and trade, release liabilities, and hit both economies', () => {
+  let s = newGame()
+  for (const kind of ['Trade', 'Oil'] as const) s = sign(s, offer(s, 'ARE', kind))
+  const a = orderState(s, 'ARE', 'Impose sanctions')
+  assert.ok(sanctions(a, 'IND', 'ARE'))
+  assert.ok(a.contracts.every((t) => t.status === 'Cancelled'))
+  assert.equal(reserved(a), 0)
+  assert.equal(a.cash, s.cash)
+  assert.equal(capacity(a, 'ARE'), 0)
+  assert.ok(effects(a).growth < effects(s).growth)
+  assert.ok(securityEffects(a, 'ARE').drag > 0)
+  const b = orderState(a, 'ARE', 'Lift sanctions')
+  assert.equal(sanctions(b, 'IND', 'ARE'), false)
+  assert.equal(until(b, 15).stock, 0)
+  assert.equal(a.contracts[0].status, 'Cancelled')
+})
+test('alliances require consent, deter aggression and trigger defensive support', () => {
+  const a = converse(newGame(), 'FRA', 'Propose a mutual defense alliance')
+  assert.ok(a.drafts.FRA)
+  assert.equal(allies(a, 'IND').length, 0)
+  const b = sign(a, a.drafts.FRA)
+  assert.deepEqual(allies(b, 'IND'), ['FRA'])
+  assert.equal(orderState(b, 'FRA', 'Declare war'), b)
+  assert.equal(orderState(b, 'FRA', 'Impose sanctions'), b)
+  assert.equal(converse(newGame(), 'PAK', 'Propose an alliance').drafts.PAK, undefined)
+  const ally = until(b, 5)
+  ally.security.wars.push({
+    a: 'PAK',
+    b: 'IND',
+    pressure: 0,
+    orders: { IND: 'Hold', PAK: 'Advance' },
+    start: 5,
+    losses: { IND: 0, PAK: 0 },
+    offered: 0,
+    displaced: 0,
+  })
+  assert.ok(supports(ally, ally.security.wars[0]).includes('FRA'))
+  assert.ok(securityEffects(ally, 'FRA').spending > 0)
+})
+test('peace ends war and restores control but damage, displacement and losses persist', () => {
+  const start = newGame(),
+    mobilized = orderState(start, 'PAK', 'Mobilize')
+  const a = orderState(mobilized, 'PAK', 'Declare war')
+  assert.ok(a.cash < mobilized.cash && a.stability < mobilized.stability)
+  assert.equal(a.security.wars.length, 1)
+  assert.equal(orderState(a, 'PAK', 'Declare war'), a)
+  assert.ok(problem(a, offer(a, 'PAK', 'Peace')))
+  const b = until(a, 19)
+  assert.ok(occupied(b, 'PAK', 'IND') > 0)
+  assert.ok(military(b, 'PAK').damage > 0 && military(b, 'PAK').displaced > 0)
+  assert.ok(military(b, 'IND').losses > 0)
+  const c = converse(b, 'PAK', 'Let us sign a peace treaty.')
+  assert.equal(c.drafts.PAK.kind, 'Peace')
+  const d = sign(c, c.drafts.PAK)
+  assert.ok(!warWith(d, 'IND', 'PAK') && bond(d, 'IND', 'PAK'))
+  assert.equal(occupied(d, 'PAK'), 0)
+  assert.equal(orderState(d, 'PAK', 'Declare war'), d)
+  assert.equal(sign(d, c.drafts.PAK), d)
+  const e = until(d, 25)
+  assert.ok(military(e, 'PAK').damage < military(d, 'PAK').damage)
+  assert.ok(
+    military(e, 'PAK').displaced > 0 && military(e, 'PAK').displaced < military(d, 'PAK').displaced,
+  )
+  assert.ok(military(e, 'IND').replaced > 0)
+  assert.equal(a.security.control.PAK, undefined)
+})
+test('an armistice can preserve costly occupation and territory can be relinquished', () => {
+  const start = orderState(newGame(), 'PAK', 'Declare war')
+  const s = until(start, 25)
+  assert.ok(occupied(s, 'PAK', 'IND') > 0)
+  assert.ok(problem(s, offer(s, 'PAK', 'Armistice')))
+  s.security.forces.PAK.fatigue = 85
+  const b = sign(s, offer(s, 'PAK', 'Armistice'))
+  assert.equal(warWith(b, 'PAK', 'IND'), undefined)
+  assert.ok(occupied(b, 'PAK', 'IND') > 0)
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify(b))), b)
+  const c = orderState(b, 'PAK', 'Return territory')
+  assert.equal(occupied(c, 'PAK'), 0)
+  assert.ok(securityEffects(c, 'IND').spending < securityEffects(b, 'IND').spending)
+})
+test('AI governments mobilize, ally, sanction, fight and settle independently', () => {
+  let s = newGame()
+  const seen = new Set<string>()
+  for (let i = 0; i < 245; i++) {
+    s = advance(s)
+    if (s.security.wars.length) seen.add('war')
+    if (s.security.sanctions.length) seen.add('sanctions')
+    if (Object.keys(s.security.control).length) seen.add('control')
+    for (const b of s.security.bonds) seen.add(b.kind)
+    for (const [id, f] of Object.entries(s.security.forces))
+      if (f.mobilized && id !== s.player) seen.add('mobilized')
+  }
+  for (const key of ['Alliance', 'mobilized', 'control', 'war', 'sanctions', 'Peace', 'Armistice'])
+    assert.ok(seen.has(key), key)
+  assert.ok(!s.contracts.length)
+})
+test('untrusted dialogue cannot order war and a signed non-aggression pact prevents it', () => {
+  const s = newGame()
+  const a = applyTurn(s, 'FRA', 'Declare war', {
+    intent: 'alliance',
+    quantity: 0,
+    price: 0,
+    days: 0,
+    reply: 'I agree.',
+  })
+  assert.equal(a.security.wars.length, 0)
+  assert.equal(a.drafts.FRA, undefined)
+  const b = sign(s, offer(s, 'FRA', 'Non-aggression'))
+  assert.equal(orderState(b, 'FRA', 'Declare war'), b)
+  const c = applyTurn(s, 'FRA', 'We should guarantee each other’s security.', {
+    intent: 'alliance',
+    quantity: 0,
+    price: 0,
+    days: 365,
+    reply: 'Our interests align.',
+  })
+  assert.equal(c.drafts.FRA.kind, 'Alliance')
+  assert.equal(c.security.bonds.length, 0)
+})
+
+test('a player can come under attack without issuing any military order', () => {
+  const s = until(newGame('UKR'), 66)
+  const war = s.security.wars.find((w) => w.b === s.player)
+  assert.ok(war)
+  assert.ok(war.start > 7 && war.orders.UKR === 'Hold')
+  assert.ok(military(s, 'UKR').displaced > 0)
+  assert.equal(s.contracts.length, 0)
+})
+
+test('defense proposals use the requested term even without inference', () => {
+  const s = converse(newGame(), 'FRA', 'Can we form a defense alliance for two years?')
+  assert.equal(s.drafts.FRA.days, 730)
+  assert.equal(s.drafts.FRA.kind, 'Alliance')
+  assert.equal(s.security.bonds.length, 0)
+})

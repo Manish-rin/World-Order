@@ -1,3 +1,4 @@
+import { sectors, allies, warsOf, sanctions } from './security.ts'
 import { file } from './files.ts'
 import React, { useEffect, useRef, useState } from 'react'
 import { geoOrthographic } from 'd3-geo'
@@ -14,7 +15,7 @@ export function home(id: string, globe = false): View {
     zoom: 1,
   }
 }
-export const layers = ['Political', 'Relations', 'Economy', 'Energy'] as const
+export const layers = ['Political', 'Relations', 'Economy', 'Energy', 'Control'] as const
 export type Layer = (typeof layers)[number]
 type Shape = { id: string; path: Path2D; bounds: number[] }
 type Context = CanvasRenderingContext2D
@@ -73,6 +74,12 @@ type Props = {
 function tint(s: State, id: string, layer: Layer) {
   const n = nations[id]
   if (id === s.player) return '#d99d43'
+  if (layer === 'Control') {
+    if (warsOf(s, id).length) return '#bb5149'
+    if (allies(s, s.player).includes(id)) return '#459a8a'
+    if (sanctions(s, id, s.player) || sanctions(s, s.player, id)) return '#926098'
+    return '#516578'
+  }
   if (layer === 'Relations')
     return !n.playable || relationLabel(s.player, id, relationship(s, id)) === 'Unassessed'
       ? '#49575f'
@@ -118,6 +125,78 @@ async function init() {
 const outline = init()
 terrain.src = file('relief.jpg')
 sea.src = file('ocean.jpg')
+// Clip a planar Voronoi cell to the country with the same world transform on both projections.
+const paths = new Map<string, Path2D[]>()
+function cells(id: string) {
+  const cached = paths.get(id)
+  if (cached) return cached
+  const { x: cx, y: cy } = nations[id]
+  const weight = Math.cos(cy * rad) ** 2
+  const result = sectors[id].map(([x, y], i) => {
+    let points: XY[] = [
+      [cx - 180, -90],
+      [cx + 180, -90],
+      [cx + 180, 90],
+      [cx - 180, 90],
+    ]
+    for (const [j, [a, b]] of sectors[id].entries()) {
+      if (i === j) continue
+      const side = ([u, v]: XY) => (u - (a + x) / 2) * (a - x) * weight + (v - (b + y) / 2) * (b - y)
+      const cut: XY[] = []
+      points.forEach((p, k) => {
+        const q = points[(k + 1) % points.length],
+          m = side(p),
+          n = side(q)
+        if (m <= 0) cut.push(p)
+        if (m <= 0 !== n <= 0)
+          cut.push([p[0] + ((q[0] - p[0]) * m) / (m - n), p[1] + ((q[1] - p[1]) * m) / (m - n)])
+      })
+      points = cut
+    }
+    const path = new Path2D()
+    for (const shift of [-360, 0, 360]) {
+      points.forEach(([x, y], i) => (i === 0 ? path.moveTo(x + shift, -y) : path.lineTo(x + shift, -y)))
+      path.closePath()
+    }
+    return path
+  })
+  paths.set(id, result)
+  return result
+}
+function paintControl(c: Context, s: State, visible: Shape[], layer: Layer, z: number) {
+  if (layer !== 'Control' && layer !== 'Political') return
+  for (const { id, path } of visible) {
+    const control = s.security.control[id]
+    if (!control && !(layer === 'Control' && (id === s.player || warsOf(s, id).length))) continue
+    c.save()
+    c.clip(path, 'evenodd')
+    cells(id).forEach((cell, i) => {
+      const owner = control?.[i]
+      if (owner) {
+        c.save()
+        c.clip(cell)
+        c.fillStyle = owner === s.player ? '#e4a44fbb' : '#9f423abf'
+        c.fillRect(-180, -90, 360, 180)
+        c.strokeStyle = '#ffe0a2bb'
+        c.lineWidth = 1.6 / z
+        c.beginPath()
+        for (let t = -270; t < 270; t += 8 / z) {
+          c.moveTo(t - 90, 90)
+          c.lineTo(t + 90, -90)
+        }
+        c.stroke()
+        c.restore()
+      }
+      if (layer === 'Control' || owner) {
+        c.lineWidth = (owner ? 1.35 : 0.6) / z
+        c.strokeStyle = owner ? '#ffe0a2' : '#ffffff42'
+        c.stroke(cell)
+      }
+    })
+    c.restore()
+  }
+}
+
 function base(
   c: Context,
   w: number,
@@ -180,6 +259,7 @@ function base(
       c.drawImage(terrain, -180, -90, 360, 180)
       c.restore()
     }
+    paintControl(c, s, visible, layer, z)
     c.lineWidth = 0.55 / z
     c.strokeStyle = 'rgba(207,232,244,.13)'
     c.beginPath()
@@ -241,6 +321,10 @@ function globe(
     s.player,
     layer,
     selected,
+    JSON.stringify(s.security.control),
+    layer === 'Control'
+      ? JSON.stringify([s.security.wars.map((w) => w.a + w.b), s.security.bonds, s.security.sanctions])
+      : '',
     layer === 'Relations' ? JSON.stringify(s.relations) : '',
   ].join()
   const W = 2880,
@@ -516,6 +600,24 @@ function labels(
     }
     text(name, u + width / 2 + (home ? 15 : 7), v + 0.5, home ? '#fff2c9' : '#fff9eb', 2.5)
   }
+  if (layer === 'Control') {
+    c.font = 'bold 11px Inter'
+    for (const [id, owners] of Object.entries(s.security.control))
+      owners.forEach((owner, i) => {
+        if (!owner) return
+        const [x, y] = sectors[id][i],
+          p = project(wrap(x), y)
+        if (!p || !fits(...p, 54, 19)) return
+        c.fillStyle = '#291f19ed'
+        c.strokeStyle = '#ebc67e'
+        c.lineWidth = 1
+        c.beginPath()
+        c.roundRect(p[0] - 25, p[1] - 9, 50, 18, 4)
+        c.fill()
+        c.stroke()
+        text(owner + ' · ' + (i + 1), p[0], p[1], '#ffdfaa', 1)
+      })
+  }
   const player = nations[s.player]
   city(player.capital, player.cx, player.cy, true)
   for (const n of [...all].sort((a, b) =>
@@ -613,7 +715,7 @@ export function MapView({ view: v, setView, s, layer, selected, select, labels: 
       labels(c, w, h, proj, v.globe ? r * rad : z, s, layer, show, v.globe)
     })
     return () => cancelAnimationFrame(f)
-  }, [w, h, v, rev, selected, hover, layer, show, s.player, s.day, s.contracts, s.relations])
+  }, [w, h, v, rev, selected, hover, layer, show, s.player, s.day, s.contracts, s.relations, s.security])
   function hit(e: React.PointerEvent<HTMLCanvasElement>) {
     const el = canvas.current!,
       rect = el.getBoundingClientRect()

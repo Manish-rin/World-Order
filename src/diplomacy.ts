@@ -1,3 +1,5 @@
+import { contractNumbers } from './numbers.ts'
+import { warWith, securityText, blocked } from './security.ts'
 import { remember, policy, interests } from './agents.ts'
 import { copyState } from './game.ts'
 import {
@@ -48,6 +50,8 @@ export function converse(state: State, id: string, text: string): State {
     messages.push({ text, you: false })
     return s
   }
+  if (/declare war|impose sanctions|lift sanctions|mobilize/.test(q))
+    return reply('Use Defense to issue government orders. We can discuss the consequences here.')
   if (/^(reject|decline|withdraw|never mind|discard|cancel( the)? (draft|offer))/.test(q)) {
     if (prev) {
       const m = remember(s, id, 'Withdrew ' + summary(prev))
@@ -65,9 +69,42 @@ export function converse(state: State, id: string, text: string): State {
     )
   if (/priorit|interest|your goals|your objective|what do you want/.test(q))
     return reply('Our priorities include ' + interests(id).focus + '.')
+  const atWar = warWith(s, s.player, id)
+  if (!/what if|hypothetical|do not|don't/.test(q)) {
+    const kind = /armistice|cease.?fire|freeze (the )?(front|lines)/.test(q)
+      ? 'Armistice'
+      : /peace treaty|end (the )?(war|hostilities)|restore (the )?borders/.test(q) ||
+          (atWar && /peace/.test(q))
+        ? 'Peace'
+        : /alliance|mutual defen[cs]e|defen[cs]e pact/.test(q)
+          ? 'Alliance'
+          : undefined
+    if (kind) {
+      const proposal = offer(s, id, kind)
+      const term = contractNumbers(q).match(/(\d+)\s*(days?|weeks?|months?|years?)/)
+      if (term)
+        proposal.days = +term[1] * ({ y: 365, m: 30, w: 7, d: 1 } as Record<string, number>)[term[2][0]]
+      const reason = problem(s, proposal)
+      if (reason) {
+        delete s.drafts[id]
+        remember(s, id, 'Declined ' + kind + ' · ' + reason).refusals++
+        return reply(reason)
+      }
+      return reply(
+        'We propose the following terms. ' + summary(proposal) + '. ' + securityText(kind),
+        proposal,
+      )
+    }
+  }
+  if (blocked(s, s.player, id))
+    return reply(
+      atWar
+        ? 'Hostilities have suspended trade. We can discuss a peace treaty or an armistice.'
+        : 'Sanctions are blocking trade. Both sides must lift restrictions first.',
+    )
   if (/what if|late|refund|penalt|cancel|breach/.test(q))
     return reply(
-      'Signed terms are binding. Our guaranteed deliveries settle automatically on the agreed day. Drafts can be discarded freely.',
+      'Oil settles on the agreed day. War or sanctions cancel pending shipments and forfeit deposits. Drafts can be discarded freely.',
     )
   if (/^(accept|agree|yes|deal|ok)\b/.test(q) && prev)
     return reply('Please confirm the terms on the agreement below to finalize it.')
@@ -89,13 +126,15 @@ export function converse(state: State, id: string, text: string): State {
         ? 'Aid'
         : /trade|tariff|export|import|market access|commerce/.test(q)
           ? 'Trade'
-          : prev?.kind
+          : prev?.kind === 'Alliance' || prev?.kind === 'Peace' || prev?.kind === 'Armistice'
+            ? undefined
+            : prev?.kind
   if (
     !kind ||
     /nuclear|military alliance|declare war|technology|investment|semiconductor|weapon/.test(q)
   )
     return reply(
-      'Our mandate covers oil purchases, mutual trade, non-aggression and development aid from ' +
+      'We can discuss defense alliances, peace terms, oil purchases, mutual trade, non-aggression and development aid from ' +
         nations[s.player].name +
         '. What would you like to propose?',
     )

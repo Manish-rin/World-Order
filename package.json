@@ -23,7 +23,8 @@
     "preview": "vite preview",
     "test:browser": "node tests/play.mjs",
     "ai": "node engine/server.mjs",
-    "test:ai": "node tests/ai.mjs"
+    "test:ai": "node tests/ai.mjs",
+    "test:defense": "node tests/defense.mjs"
   },
   "name": "world-order",
   "devDependencies": {

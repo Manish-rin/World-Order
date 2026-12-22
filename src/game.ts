@@ -1,3 +1,13 @@
+import {
+  securityStart,
+  securityTurn,
+  securityEffects,
+  blocked,
+  bind,
+  isSecurity,
+  treatyProblem,
+  type SecurityDeal,
+} from './security.ts'
 import { policy, remember, foreignTurn, type Dossier, type Initiative } from './agents.ts'
 import { trustBetween, baseline } from './relations.ts'
 import countries from './countries.json' with { type: 'json' }
@@ -23,15 +33,20 @@ export const date = (day: number) =>
 export const clamp = (x: number, min = 0, max = 100) => Math.max(min, Math.min(max, x))
 export type Deal = {
   id: string
-  kind: 'Oil' | 'Trade' | 'Non-aggression' | 'Aid'
+  kind: SecurityDeal | 'Oil' | 'Trade' | 'Non-aggression' | 'Aid'
   qty: number
   price: number
   days: number
 }
-export type Treaty = Deal & { start: number; end: number; status: 'Active' | 'Delivered' | 'Expired' }
+export type Treaty = Deal & {
+  start: number
+  end: number
+  status: 'Cancelled' | 'Active' | 'Delivered' | 'Expired'
+}
 export type Msg = { you: boolean; text: string }
 export type State = {
   version: 2
+  security: ReturnType<typeof securityStart>
   memory: Record<string, Dossier>
   inbox: Initiative[]
   world: Record<string, { trust: number; day: number; actor: string; subject: string; accept: boolean }>
@@ -65,6 +80,7 @@ export function newGame(player = 'IND'): State {
   return {
     player,
     version: 2,
+    security: securityStart(),
     memory: {},
     inbox: [],
     world: {},
@@ -129,10 +145,11 @@ const hash = (id: string) => [...id].reduce((a, x) => (a * 31 + x.charCodeAt(0))
 export const relationship = (s: State, id: string) => trustBetween(s, s.player, id)
 // Old ratings were hash-based. Rebase them without erasing changes earned during play.
 export function migrate(input: State): State {
-  if (input.version === 2) return input
+  if (input.version === 2) return input.security ? input : { ...input, security: securityStart() }
   const s = {
     ...input,
     version: 2 as const,
+    security: securityStart(),
     memory: {} as State['memory'],
     world: {},
     inbox: [],
@@ -169,14 +186,16 @@ export const reserved = (s: State) =>
   s.contracts.reduce((a, t) => a + (t.kind === 'Oil' && t.status === 'Active' ? cost(t) * 0.8 : 0), 0)
 export const available = (s: State) => s.cash - reserved(s)
 export const capacity = (s: State, id: string) =>
-  Math.max(
-    0,
-    (id === partner(s)
-      ? Math.ceil(s.need * 0.6)
-      : producers.includes(id)
-        ? Math.ceil(s.need * (0.4 + (hash(id) % 7) / 10))
-        : 0) - (s.used[id] || 0),
-  )
+  blocked(s, s.player, id)
+    ? 0
+    : Math.max(
+        0,
+        (id === partner(s)
+          ? Math.ceil(s.need * 0.6)
+          : producers.includes(id)
+            ? Math.ceil(s.need * (0.4 + (hash(id) % 7) / 10))
+            : 0) - (s.used[id] || 0),
+      )
 export const lead = (s: State, id: string) => (id === partner(s) ? 14 : 6 + (hash(id) % 12))
 export const price = (s: State, id: string) =>
   Math.round(s.market * (id === partner(s) ? 1 : 1 + ((hash(id) % 15) - 4) / 100))
@@ -191,19 +210,30 @@ export function offer(s: State, id: string, kind: Deal['kind'] = 'Oil'): Deal {
           ? Math.min(capacity(s, id), Math.max(remaining(s) - pending(s), 1))
           : 0,
     price: price(s, id),
-    days: kind === 'Oil' ? lead(s, id) : kind === 'Aid' ? 0 : 180,
+    days: isSecurity(kind)
+      ? kind === 'Armistice'
+        ? 120
+        : 365
+      : kind === 'Oil'
+        ? lead(s, id)
+        : kind === 'Aid'
+          ? 0
+          : 180,
   }
 }
 export const effects = (s: State, p = s.policy) => {
   const gap = s.day >= 19 && s.day < 31 ? remaining(s) / s.need : 0
   const trade = s.contracts.filter((t) => t.kind === 'Trade' && t.status === 'Active').length
   const pact = s.contracts.filter((t) => t.kind === 'Non-aggression' && t.status === 'Active').length
+  const impact = securityEffects(s, s.player)
   const spend = p.reduce((a, b) => a + b, 0)
   return {
-    balance: ((0.246 - (0.24 * spend) / 100) * s.gdp) / 365,
-    growth: 2.5 + (p[1] - 32) * 0.16 + Math.min(trade, 12) * 0.25 - gap * (s.relief ? 4 : 8),
-    stability: (p[0] - 35) * 0.013 + Math.min(pact, 4) * 0.02 - gap * (s.relief ? 0.47 : 1.2),
-    defense: (p[2] - 21) * 0.025,
+    balance: ((0.246 - impact.spending - (0.24 * spend) / 100) * s.gdp) / 365,
+    growth:
+      2.5 - impact.drag + (p[1] - 32) * 0.16 + Math.min(trade, 12) * 0.25 - gap * (s.relief ? 4 : 8),
+    stability:
+      impact.approval + (p[0] - 35) * 0.013 + Math.min(pact, 4) * 0.02 - gap * (s.relief ? 0.47 : 1.2),
+    defense: impact.readiness + (p[2] - 21) * 0.025,
     spend,
   }
 }
@@ -244,6 +274,7 @@ export function advance(state: State): State {
       post(s, 'The ' + t.kind.toLowerCase() + ' agreement with ' + nations[t.id].name + ' expired.')
     }
   }
+  securityTurn(s)
   foreignTurn(s)
   if (s.day % 30 === 1) {
     s.used = {}
@@ -251,7 +282,7 @@ export function advance(state: State): State {
   }
   if (s.day % 7 === 0) {
     const id = all.filter((x) => x.id !== s.player)[hash(s.player + s.day) % (all.length - 1)].id
-    adjust(s, id, Math.round((s.policy[3] - 8) / 2))
+    if (!blocked(s, s.player, id)) adjust(s, id, Math.round((s.policy[3] - 8) / 2))
   }
   const e = effects(s)
   s.cash += e.balance
@@ -285,11 +316,16 @@ export function advance(state: State): State {
   return s
 }
 export const summary = (d: Deal) =>
-  d.kind === 'Oil'
-    ? pretty(d.qty) + ' barrels at $' + d.price + ' each · ' + d.days + ' days'
-    : d.kind === 'Aid'
-      ? money(d.qty) + ' in development aid'
-      : d.kind + ' pact · ' + d.days + ' days'
+  isSecurity(d.kind)
+    ? (d.kind === 'Alliance' ? 'Defense alliance' : d.kind === 'Peace' ? 'Peace treaty' : 'Armistice') +
+      ' · ' +
+      d.days +
+      ' days'
+    : d.kind === 'Oil'
+      ? pretty(d.qty) + ' barrels at $' + d.price + ' each · ' + d.days + ' days'
+      : d.kind === 'Aid'
+        ? money(d.qty) + ' in development aid'
+        : d.kind + ' pact · ' + d.days + ' days'
 export function problem(s: State, d: Deal) {
   if (!nations[d.id]?.playable || d.id === s.player) return 'Select a foreign government.'
   if (
@@ -298,9 +334,15 @@ export function problem(s: State, d: Deal) {
     d.qty < 0 ||
     !Number.isFinite(d.price) ||
     d.price < 0 ||
-    !['Trade', 'Non-aggression', 'Aid', 'Oil'].includes(d.kind)
+    (!isSecurity(d.kind) && !['Trade', 'Non-aggression', 'Aid', 'Oil'].includes(d.kind))
   )
     return 'Invalid terms.'
+  if (isSecurity(d.kind)) {
+    if (d.days < 30 || d.days > 730) return 'Choose a guarantee of 30–730 days.'
+    return treatyProblem(s, s.player, d.id, d.kind)
+  }
+  if (blocked(s, s.player, d.id))
+    return 'Conflict or sanctions block normal agreements. Seek peace or lift sanctions.'
   if (d.kind === 'Aid' && (!d.qty || d.days !== 0)) return 'Invalid aid amount.'
   const limits = policy(s, d.id)
   if (!Number.isFinite(cost(d)) || cost(d) > available(s)) return 'Insufficient uncommitted funds.'
@@ -332,7 +374,9 @@ export function sign(state: State, d: Deal) {
     end: s.day + d.days,
     status: d.kind === 'Aid' ? 'Delivered' : 'Active',
   })
-  adjust(s, d.id, d.kind === 'Aid' ? clamp(Math.round((d.qty / s.gdp) * 60000), 1, 15) : oil ? 2 : 6)
+  if (isSecurity(d.kind)) bind(s, s.player, d.id, d.kind, d.days)
+  else
+    adjust(s, d.id, d.kind === 'Aid' ? clamp(Math.round((d.qty / s.gdp) * 60000), 1, 15) : oil ? 2 : 6)
   post(s, 'Signed with ' + nations[d.id].name + ' — ' + summary(d) + '.')
   ;(s.chats[d.id] ??= []).push({ you: false, text: 'Agreement confirmed. ' + summary(d) + '.' })
   remember(s, d.id, 'Signed ' + summary(d)).last = d
@@ -378,7 +422,9 @@ export type Decision = { title: string; detail: string; choices: Response[]; id:
 export function decision(s: State): Decision | null {
   const cycle = Math.floor((s.day - 1) / 30)
   if (!cycle || s.decisionCycle === cycle) return null
-  const neighbors = all.filter((n) => n.id !== s.player && n.region === nations[s.player].region)
+  const neighbors = all.filter(
+    (n) => n.id !== s.player && n.region === nations[s.player].region && !blocked(s, s.player, n.id),
+  )
   const peer = neighbors[hash(s.player + cycle) % neighbors.length] || nations[partner(s)]
   const opt = (
     title: string,
