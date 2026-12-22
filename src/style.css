@@ -1356,23 +1356,112 @@ em,
   line-height: 1.6;
   color: #c7d0dc;
 }
-.file{border:1px solid var(--line);border-radius:7px;background:#09142266;margin:8px 0;padding:10px;font-size:12px}
-.file summary,.evidence a,.thinking{cursor:pointer;color:var(--gold)}
-.file p,.evidence p{margin:8px 0;color:#bdc9d7;font-size:12px}
-.file h4{margin:12px 0 0}
-.evidence{padding:11px;background:#203047;border:1px solid var(--line);border-radius:7px;margin:10px 0}
-.evidence>div,.modebar,.pair{display:flex;align-items:center;justify-content:space-between;gap:7px}
-.evidence>div{font-size:12px;flex-wrap:wrap}.evidence span,.modebar{font-size:11px;color:var(--muted)}
-.evidence a{font-size:12px}.evidence p:last-child{font-size:11px;margin-bottom:0}
-.modebar button{font-size:12px;color:var(--gold)}.modebar .live{color:#8edbb4}
-.modebar i{border-radius:50%;width:6px;height:6px;background:currentColor}
-.inbound{padding:10px 0;width:100%;justify-content:start}
-.pair select{min-width:0;width:50%;border-radius:6px;padding:10px 5px;background:#152338;color:#efdebd;border:1px solid #d4aa5a7a}
-.compare{margin:0 0 12px}
-.chat p{white-space:pre-wrap}.thinking{font-size:12px;padding:7px}
-.talk{width:min(440px,100%)}
-.talk .body{padding:12px 16px}
-.talk .delegate{padding-bottom:8px}
-.talk .chat{max-height:clamp(122px,28vh,335px)}
-.talk .chat:has(+.draft){max-height:clamp(95px,17vh,210px)}
-.talk .note{font-size:11px}
+.file {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #09142266;
+  margin: 8px 0;
+  padding: 10px;
+  font-size: 12px;
+}
+.file summary,
+.evidence a,
+.thinking {
+  cursor: pointer;
+  color: var(--gold);
+}
+.file p,
+.evidence p {
+  margin: 8px 0;
+  color: #bdc9d7;
+  font-size: 12px;
+}
+.file h4 {
+  margin: 12px 0 0;
+}
+.evidence {
+  padding: 11px;
+  background: #203047;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  margin: 10px 0;
+}
+.evidence > div,
+.modebar,
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.evidence > div {
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.evidence span,
+.modebar {
+  font-size: 11px;
+  color: var(--muted);
+}
+.evidence a {
+  font-size: 12px;
+}
+.evidence p:last-child {
+  font-size: 11px;
+  margin-bottom: 0;
+}
+.modebar button {
+  font-size: 12px;
+  color: var(--gold);
+}
+.modebar .live {
+  color: #8edbb4;
+}
+.modebar i {
+  border-radius: 50%;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+}
+.inbound {
+  padding: 10px 0;
+  width: 100%;
+  justify-content: start;
+}
+.pair select {
+  min-width: 0;
+  width: 50%;
+  border-radius: 6px;
+  padding: 10px 5px;
+  background: #152338;
+  color: #efdebd;
+  border: 1px solid #d4aa5a7a;
+}
+.compare {
+  margin: 0 0 12px;
+}
+.chat p {
+  white-space: pre-wrap;
+}
+.thinking {
+  font-size: 12px;
+  padding: 7px;
+}
+.talk {
+  width: min(440px, 100%);
+}
+.talk .body {
+  padding: 12px 16px;
+}
+.talk .delegate {
+  padding-bottom: 8px;
+}
+.talk .chat {
+  max-height: clamp(122px, 28vh, 335px);
+}
+.talk .chat:has(+ .draft) {
+  max-height: clamp(95px, 17vh, 210px);
+}
+.talk .note {
+  font-size: 11px;
+}

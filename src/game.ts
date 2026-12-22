@@ -1,5 +1,5 @@
-import {policy,remember,foreignTurn,type Dossier,type Initiative} from './agents.ts'
-import {trustBetween,baseline} from './relations.ts'
+import { policy, remember, foreignTurn, type Dossier, type Initiative } from './agents.ts'
+import { trustBetween, baseline } from './relations.ts'
 import countries from './countries.json' with { type: 'json' }
 
 export type Nation = (typeof countries)[number]
@@ -31,10 +31,10 @@ export type Deal = {
 export type Treaty = Deal & { start: number; end: number; status: 'Active' | 'Delivered' | 'Expired' }
 export type Msg = { you: boolean; text: string }
 export type State = {
-  version:2
-  memory:Record<string,Dossier>
-  inbox:Initiative[]
-  world:Record<string,{trust:number,day:number,actor:string,subject:string,accept:boolean}>
+  version: 2
+  memory: Record<string, Dossier>
+  inbox: Initiative[]
+  world: Record<string, { trust: number; day: number; actor: string; subject: string; accept: boolean }>
   player: string
   day: number
   cash: number
@@ -63,7 +63,11 @@ export function newGame(player = 'IND'): State {
   const c = nations[player],
     gdp = c.gdp || 100e6
   return {
-    player,version:2,memory:{},inbox:[],world:{},
+    player,
+    version: 2,
+    memory: {},
+    inbox: [],
+    world: {},
     day: 1,
     gdp,
     cash: gdp * 0.085,
@@ -122,25 +126,41 @@ export const producers = [
 ]
 export const partner = (s: State) => (s.player === 'ARE' ? 'SAU' : 'ARE')
 const hash = (id: string) => [...id].reduce((a, x) => (a * 31 + x.charCodeAt(0)) % 7919, 11)
-export const relationship=(s:State,id:string)=>trustBetween(s,s.player,id)
+export const relationship = (s: State, id: string) => trustBetween(s, s.player, id)
 // Old ratings were hash-based. Rebase them without erasing changes earned during play.
-export function migrate(input:State):State {
- if(input.version===2)return input
- const s={...input,version:2 as const,memory:{} as State['memory'],world:{},inbox:[],relations:{...input.relations}}
- for (const [id,score] of Object.entries(s.relations)){
-  const old=id===partner(s)?74:clamp(25+hash([id,s.player].sort().join(''))%48+(nations[id]?.region===nations[s.player].region?10:0))
-  s.relations[id]=clamp(baseline(id,s.player).score+score-old)
- }
- for(const d of s.contracts.slice().reverse()) remember(s,d.id,'Existing '+d.status.toLowerCase()+' agreement · '+summary(d))
- return s
+export function migrate(input: State): State {
+  if (input.version === 2) return input
+  const s = {
+    ...input,
+    version: 2 as const,
+    memory: {} as State['memory'],
+    world: {},
+    inbox: [],
+    relations: { ...input.relations },
+  }
+  for (const [id, score] of Object.entries(s.relations)) {
+    const old =
+      id === partner(s)
+        ? 74
+        : clamp(
+            25 +
+              (hash([id, s.player].sort().join('')) % 48) +
+              (nations[id]?.region === nations[s.player].region ? 10 : 0),
+          )
+    s.relations[id] = clamp(baseline(id, s.player).score + score - old)
+  }
+  for (const d of s.contracts.slice().reverse())
+    remember(s, d.id, 'Existing ' + d.status.toLowerCase() + ' agreement · ' + summary(d))
+  return s
 }
 // Past world entries are immutable. Only the index changes as new events are inserted.
-export function copyState(state:State):State{
- const {world,...local}=state
- return {...structuredClone(local),world:{...world}}
+export function copyState(state: State): State {
+  const { world, ...local } = state
+  return { ...structuredClone(local), world: { ...world } }
 }
 export const attitude = (v: number) => (v >= 65 ? 'Friendly' : v < 40 ? 'Strained' : 'Neutral')
-export const relationLabel=(a:string,b:string,trust:number)=>trust===50&&baseline(a,b).score===50?'Unassessed':attitude(trust)
+export const relationLabel = (a: string, b: string, trust: number) =>
+  trust === 50 && baseline(a, b).score === 50 ? 'Unassessed' : attitude(trust)
 export const remaining = (s: State) => Math.max(0, s.need - s.stock)
 export const pending = (s: State) =>
   s.contracts.reduce((a, t) => a + (t.kind === 'Oil' && t.status === 'Active' ? t.qty : 0), 0)
@@ -216,9 +236,11 @@ export function advance(state: State): State {
           money(cost(t) * 0.8) +
           ' settled.',
       )
-      adjust(s,t.id,4); remember(s,t.id,'Delivered '+summary(t))
+      adjust(s, t.id, 4)
+      remember(s, t.id, 'Delivered ' + summary(t))
     } else {
-      t.status = 'Expired';remember(s,t.id,'Completed '+summary(t))
+      t.status = 'Expired'
+      remember(s, t.id, 'Completed ' + summary(t))
       post(s, 'The ' + t.kind.toLowerCase() + ' agreement with ' + nations[t.id].name + ' expired.')
     }
   }
@@ -270,19 +292,28 @@ export const summary = (d: Deal) =>
       : d.kind + ' pact · ' + d.days + ' days'
 export function problem(s: State, d: Deal) {
   if (!nations[d.id]?.playable || d.id === s.player) return 'Select a foreign government.'
-  if(!Number.isSafeInteger(d.days)||!Number.isSafeInteger(d.qty)||d.qty<0||!Number.isFinite(d.price)||d.price<0||!['Trade','Non-aggression','Aid','Oil'].includes(d.kind))return 'Invalid terms.'
- if(d.kind==='Aid'&&(!d.qty||d.days!==0))return 'Invalid aid amount.'
- const limits=policy(s,d.id)
- if (!Number.isFinite(cost(d)) || cost(d) > available(s)) return 'Insufficient uncommitted funds.'
+  if (
+    !Number.isSafeInteger(d.days) ||
+    !Number.isSafeInteger(d.qty) ||
+    d.qty < 0 ||
+    !Number.isFinite(d.price) ||
+    d.price < 0 ||
+    !['Trade', 'Non-aggression', 'Aid', 'Oil'].includes(d.kind)
+  )
+    return 'Invalid terms.'
+  if (d.kind === 'Aid' && (!d.qty || d.days !== 0)) return 'Invalid aid amount.'
+  const limits = policy(s, d.id)
+  if (!Number.isFinite(cost(d)) || cost(d) > available(s)) return 'Insufficient uncommitted funds.'
   if (d.kind === 'Oil') {
     if (!d.qty || d.qty < 0 || d.qty > capacity(s, d.id))
       return 'Insufficient export capacity. Request a fresh offer.'
-    if (d.price < price(s,d.id)-limits.discount || d.days>90||d.days < lead(s, d.id))
+    if (d.price < price(s, d.id) - limits.discount || d.days > 90 || d.days < lead(s, d.id))
       return 'Terms have changed. Request a fresh offer.'
   }
   if (d.kind === 'Trade' || d.kind === 'Non-aggression') {
-    if(d.days<30||d.days>limits.duration)return 'The delegation requires a term between 30 and '+limits.duration+' days.'
- if (relationship(s, d.id) < (d.kind === 'Trade' ? limits.trade : limits.peace))
+    if (d.days < 30 || d.days > limits.duration)
+      return 'The delegation requires a term between 30 and ' + limits.duration + ' days.'
+    if (relationship(s, d.id) < (d.kind === 'Trade' ? limits.trade : limits.peace))
       return 'The delegation needs stronger ties. Try offering aid first.'
     if (s.contracts.some((t) => t.id === d.id && t.kind === d.kind && t.status === 'Active'))
       return 'This agreement is already active.'
@@ -304,7 +335,8 @@ export function sign(state: State, d: Deal) {
   adjust(s, d.id, d.kind === 'Aid' ? clamp(Math.round((d.qty / s.gdp) * 60000), 1, 15) : oil ? 2 : 6)
   post(s, 'Signed with ' + nations[d.id].name + ' — ' + summary(d) + '.')
   ;(s.chats[d.id] ??= []).push({ you: false, text: 'Agreement confirmed. ' + summary(d) + '.' })
-  remember(s,d.id,'Signed '+summary(d)).last=d;s.inbox=s.inbox.filter(i=>i.id!==d.id)
+  remember(s, d.id, 'Signed ' + summary(d)).last = d
+  s.inbox = s.inbox.filter((i) => i.id !== d.id)
   delete s.drafts[d.id]
   return s
 }

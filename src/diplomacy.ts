@@ -1,5 +1,5 @@
-import {remember,policy,interests} from './agents.ts'
-import {copyState} from './game.ts'
+import { remember, policy, interests } from './agents.ts'
+import { copyState } from './game.ts'
 import {
   type State,
   type Deal,
@@ -34,30 +34,37 @@ export function converse(state: State, id: string, text: string): State {
   const prev = s.drafts[id],
     messages = (s.chats[id] ??= [])
   messages.push({ text, you: true })
-  s.inbox=s.inbox.filter(m=>m.id!==id)
-  const limits=policy(s,id),record=s.memory[id]
+  s.inbox = s.inbox.filter((m) => m.id !== id)
+  const limits = policy(s, id),
+    record = s.memory[id]
   function reply(text: string, d?: Deal) {
-    if(d){
-  s.drafts[id]=d
-  remember(s,id,'Drafted '+summary(d)).last={...d}
- }else if(/stronger ties|no available export|already active/.test(text)){
-   remember(s,id,'Declined proposal · '+text).refusals++
-   delete s.drafts[id]
- }
+    if (d) {
+      s.drafts[id] = d
+      remember(s, id, 'Drafted ' + summary(d)).last = { ...d }
+    } else if (/stronger ties|no available export|already active/.test(text)) {
+      remember(s, id, 'Declined proposal · ' + text).refusals++
+      delete s.drafts[id]
+    }
     messages.push({ text, you: false })
     return s
   }
   if (/^(reject|decline|withdraw|never mind|discard|cancel( the)? (draft|offer))/.test(q)) {
-    if(prev){
-     const m=remember(s,id,'Withdrew '+summary(prev))
-     m.withdrawals++
-     m.last={...prev}
+    if (prev) {
+      const m = remember(s, id, 'Withdrew ' + summary(prev))
+      m.withdrawals++
+      m.last = { ...prev }
     }
     delete s.drafts[id]
     return reply('We have withdrawn the proposal. Existing treaties remain in effect.')
   }
-  if(/remember|our history|previous|last (deal|time|talk|offer)|what did we/.test(q))return reply(record?.events.length?'Our record shows '+record.events.slice(-3).join('. ')+'.':'We have no previous negotiation on file.')
-  if(/priorit|interest|your goals|your objective|what do you want/.test(q))return reply('Our priorities include '+interests(id).focus+'.')
+  if (/remember|our history|previous|last (deal|time|talk|offer)|what did we/.test(q))
+    return reply(
+      record?.events.length
+        ? 'Our record shows ' + record.events.slice(-3).join('. ') + '.'
+        : 'We have no previous negotiation on file.',
+    )
+  if (/priorit|interest|your goals|your objective|what do you want/.test(q))
+    return reply('Our priorities include ' + interests(id).focus + '.')
   if (/what if|late|refund|penalt|cancel|breach/.test(q))
     return reply(
       'Signed terms are binding. Our guaranteed deliveries settle automatically on the agreed day. Drafts can be discarded freely.',
@@ -68,7 +75,11 @@ export function converse(state: State, id: string, text: string): State {
     return reply(
       'Our current trust is ' +
         relationship(s, id) +
-        '/100. We need '+limits.trade+' for trade and '+limits.peace+' for a security pact. Repeated withdrawals make a deal harder.',
+        '/100. We need ' +
+        limits.trade +
+        ' for trade and ' +
+        limits.peace +
+        ' for a security pact. Repeated withdrawals make a deal harder.',
     )
   const kind: Deal['kind'] | undefined = /oil|crude|barrel|fuel|energy|shipment|deliver|supply/.test(q)
     ? 'Oil'
@@ -166,7 +177,7 @@ export function converse(state: State, id: string, text: string): State {
     if (!Number.isFinite(d.qty) || d.qty <= 0) return reply('What amount in USD are you offering?')
   } else d.days = clamp(days ?? d.days, 30, limits.duration)
   const blocker = problem(s, d)
-  if(blocker)return reply(blocker+' Our immediate priorities are '+interests(id).focus+'.')
+  if (blocker) return reply(blocker + ' Our immediate priorities are ' + interests(id).focus + '.')
   return reply(
     'We are ready to agree to ' +
       summary(d) +

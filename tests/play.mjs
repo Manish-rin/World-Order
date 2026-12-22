@@ -14,6 +14,21 @@ try {
   const saveState = () => page.evaluate(() => JSON.parse(localStorage.getItem('world-order.1.auto')))
   await page.goto(process.env.URL || 'http://127.0.0.1:5173/', { waitUntil: 'networkidle' })
   await page.screenshot({ path: '/tmp/world-order-preview.png' })
+  await click('Diplomacy')
+  await click('Compare any two countries')
+  for (const [id, label] of [
+    ['PAK', 'Strained · 12/100'],
+    ['USA', 'Friendly · 81/100'],
+    ['RUS', 'Friendly · 88/100'],
+  ]) {
+    await page.getByLabel('Country 2').selectOption(id)
+    assert.equal(await page.locator('.evidence b').textContent(), label)
+    assert.match(await page.locator('.evidence a').getAttribute('href'), /\.gov\.in\//)
+  }
+  await page.getByLabel('Country 1').selectOption('UKR')
+  assert.match(await page.locator('.evidence b').textContent(), /Strained/)
+  await page.screenshot({ path: '/tmp/compare-pair.png' })
+  await click('Close')
   await page.mouse.click(445, 270)
   await page.waitForSelector('.dialog')
   console.log('selected', await page.locator('.heading').textContent())
@@ -32,7 +47,7 @@ try {
   await page.getByPlaceholder('Search by country or capital').fill('UAE')
   await page.locator('.results button').first().click()
   // Exercise deterministic quick replies independently of the live AI suite.
-  if(await page.locator('.modebar .live').isVisible()) await page.locator('.modebar .live').click()
+  if (await page.locator('.modebar .live').isVisible()) await page.locator('.modebar .live').click()
   const say = async (m) => {
     await page.getByLabel('Message').fill(m)
     await click('Send')
@@ -41,6 +56,9 @@ try {
   assert.equal((await saveState()).drafts.ARE.qty, 600000)
   await say('Make it 500,000 barrels at $79')
   assert.equal((await saveState()).drafts.ARE.price, 79)
+  await by('Interests & negotiation history')
+  assert.match(await page.locator('.file').textContent(), /Drafted 500,000/)
+  await by('Interests & negotiation history')
   await page.screenshot({ path: '/tmp/talk.png' })
   await click('Sign agreement')
   assert.equal((await saveState()).contracts[0].qty, 500000)

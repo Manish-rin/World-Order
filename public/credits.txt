@@ -4,7 +4,16 @@ SP.POP.TOTL and NY.GDP.MKTP.CD, https://data.worldbank.org/ (CC BY 4.0)
 Downloaded 22 December 2026. Original observations may be rounded. Game outcomes are hypothetical.
 Geography, map relief, ocean bottom and fallback population and GDP from Natural Earth
 https://www.naturalearthdata.com/ (public domain).
-Boundaries follow Natural Earth's map conventions and imply no endorsement.
+India-view boundaries adapted from Natural Earth Admin 0 countries and disputed areas.
+These show India's claimed extent in Jammu and Kashmir and Ladakh, not current administration.
+Indian Ministry of External Affairs bilateral briefs, https://www.mea.gov.in/foreign-relations.htm
+Government of India Press Information Bureau, https://www.pib.gov.in/
+International Monetary Fund. International Trade in Goods (by partner country),
+https://data.imf.org/en/datasets/IMF.STA:IMTS. Accessed on 22 December 2026.
+Derived 2025 export exposure bands for playable countries.
+WTO Regional Trade Agreements database, https://rtais.wto.org/UI/PublicAllRTAList.aspx
+Trust scores, priorities and decisions are game estimates. No government endorsement implied.
+Optional local dialogue via Qwen3 from Ollama or node-llama-cpp. Models are not bundled.
 Tanker illustration generated for this game.
 
 

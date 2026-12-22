@@ -1,7 +1,7 @@
 import { file } from './files.ts'
 import React, { useEffect, useRef, useState } from 'react'
 import { geoOrthographic } from 'd3-geo'
-import { all, nations, relationship,relationLabel, clamp, producers, type State } from './game.ts'
+import { all, nations, relationship, relationLabel, clamp, producers, type State } from './game.ts'
 
 type XY = [number, number]
 export type View = { x: number; y: number; zoom: number; globe: boolean }
@@ -74,7 +74,7 @@ function tint(s: State, id: string, layer: Layer) {
   const n = nations[id]
   if (id === s.player) return '#d99d43'
   if (layer === 'Relations')
-    return !n.playable||relationLabel(s.player,id,relationship(s,id))==="Unassessed"
+    return !n.playable || relationLabel(s.player, id, relationship(s, id)) === 'Unassessed'
       ? '#49575f'
       : relationship(s, id) >= 65
         ? '#388f77'

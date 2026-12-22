@@ -1,7 +1,7 @@
-import {engineName,modelReady,applyTurn,interpret} from './intelligence'
-import {Dossier,Compare,Evidence} from './Dossier'
-import {interests} from './agents'
-import {migrate} from './game'
+import { engineName, modelReady, applyTurn, interpret } from './intelligence'
+import { Dossier, Compare, Evidence } from './Dossier'
+import { interests } from './agents'
+import { migrate } from './game'
 import { file } from './files.ts'
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -161,18 +161,28 @@ function App() {
     draft = s.drafts[id],
     trust = relationship(s, id)
   const chat = useRef<HTMLDivElement>(null)
-  const [enabled,enable]=useState(true),[ready,online]=useState(false),[pendingText,waiting]=useState('')
-  const request=useRef<AbortController|null>(null)
-  useEffect(()=>{if(panel==='Talk')modelReady().then(online)},[panel,id])
-  function cancelTurn(){request.current?.abort();request.current=null;waiting('')}
-  const modalPause = !!pendingText||[ 
-    'Cabinet decision',
-    'Settings',
-    'New campaign',
-    'Start campaign',
-    'How to play',
-    'Load campaign',
-  ].includes(panel)
+  const [enabled, enable] = useState(true),
+    [ready, online] = useState(false),
+    [pendingText, waiting] = useState('')
+  const request = useRef<AbortController | null>(null)
+  useEffect(() => {
+    if (panel === 'Talk') modelReady().then(online)
+  }, [panel, id])
+  function cancelTurn() {
+    request.current?.abort()
+    request.current = null
+    waiting('')
+  }
+  const modalPause =
+    !!pendingText ||
+    [
+      'Cabinet decision',
+      'Settings',
+      'New campaign',
+      'Start campaign',
+      'How to play',
+      'Load campaign',
+    ].includes(panel)
   const show = (name: string) => {
     cancelTurn()
     search('')
@@ -190,21 +200,33 @@ function App() {
       type('')
     }
   }
-  async function sendMessage(){
-    const text=message.trim()
-    if(!text||request.current)return
-    if(!enabled||!ready){act(text);return}
-    const ctrl=new AbortController()
-    request.current=ctrl;waiting(text);type('')
-    const timeout=setTimeout(()=>ctrl.abort(),60000)
-    try{
-      const result=await interpret(s,id,text,ctrl.signal)
-      if(request.current===ctrl)set(prev=>applyTurn(prev,id,text,result))
-    }catch{
-      if(request.current===ctrl){online(false);type(text);notify('AI unavailable · Message kept')}
-    }finally{
+  async function sendMessage() {
+    const text = message.trim()
+    if (!text || request.current) return
+    if (!enabled || !ready) {
+      act(text)
+      return
+    }
+    const ctrl = new AbortController()
+    request.current = ctrl
+    waiting(text)
+    type('')
+    const timeout = setTimeout(() => ctrl.abort(), 60000)
+    try {
+      const result = await interpret(s, id, text, ctrl.signal)
+      if (request.current === ctrl) set((prev) => applyTurn(prev, id, text, result))
+    } catch {
+      if (request.current === ctrl) {
+        online(false)
+        type(text)
+        notify('AI unavailable · Message kept')
+      }
+    } finally {
       clearTimeout(timeout)
-      if(request.current===ctrl){request.current=null;waiting('')}
+      if (request.current === ctrl) {
+        request.current = null
+        waiting('')
+      }
     }
   }
   const restore = (state: State) => {
@@ -240,7 +262,7 @@ function App() {
   }, [notice])
   useEffect(() => {
     if (chat.current) chat.current.scrollTop = chat.current.scrollHeight
-  }, [panel, s.chats[id]?.length,pendingText])
+  }, [panel, s.chats[id]?.length, pendingText])
   useEffect(() => {
     const keys = (ev: KeyboardEvent) => {
       if (ev.key === 'Escape') show('')
@@ -310,7 +332,7 @@ function App() {
     if (key === s.player) show('Overview')
     else pick(key, 'Talk')
   }
-  const incoming=s.inbox[0]
+  const incoming = s.inbox[0]
   const sorted = s.news.slice(0, 3)
   const budgetEffect = effects(s, budget)
   const homeNation = panel === 'Overview' ? c : n
@@ -494,15 +516,17 @@ function App() {
                     </div>
                   </div>
                 </div>
-                <button className="briefrow" onClick={() => dialog(incoming?.id??buddy)}>
+                <button className="briefrow" onClick={() => dialog(incoming?.id ?? buddy)}>
                   <span className="symbol">
                     <Handshake />
                   </span>
                   <span>
                     <small>Diplomacy</small>
-                    {incoming?nations[incoming.id].name+' requests talks':s.contracts.some((t) => t.id === buddy)
-                      ? 'Partner update'
-                      : (buddy === 'ARE' ? 'UAE' : 'Saudi') + ' trade offer'}
+                    {incoming
+                      ? nations[incoming.id].name + ' requests talks'
+                      : s.contracts.some((t) => t.id === buddy)
+                        ? 'Partner update'
+                        : (buddy === 'ARE' ? 'UAE' : 'Saudi') + ' trade offer'}
                   </span>
                   <ChevronRight />
                 </button>
@@ -552,7 +576,7 @@ function App() {
               ? ['#39948b Supplier', '#586679 Importer']
               : layer === 'Economy'
                 ? ['#3a9186 GDP ≥ $1T', '#567b94 $100B–1T', '#68627b ≤ $100B']
-                : ['#388f77 Friendly', '#647789 Neutral', '#a45248 Strained','#49575f Unassessed']
+                : ['#388f77 Friendly', '#647789 Neutral', '#a45248 Strained', '#49575f Unassessed']
             ).map((l) => (
               <span key={l}>
                 <i style={{ background: l.slice(0, 7) }} />
@@ -579,11 +603,35 @@ function App() {
                 </button>
               </div>
               <div className="body">
-                {panel==='Compare relations'&&<><Compare s={s}/><button className="wide line" onClick={()=>show('Diplomacy')}>Back to diplomacy</button></>}
-    {panel==='Diplomacy'&&<>
-    <button className="line wide compare" onClick={()=>show('Compare relations')}><Waypoints size={16}/>Compare any two countries</button>
-    {s.inbox.length>0&&<details className="file"><summary>Incoming proposals · {s.inbox.length}</summary>{s.inbox.map(m=><button className="inbound" key={m.id} onClick={()=>dialog(m.id)}><Flag id={m.id}/>{nations[m.id].name} · {m.kind}<ChevronRight size={14}/></button>)}</details>}</>}
-    {list && (
+                {panel === 'Compare relations' && (
+                  <>
+                    <Compare s={s} />
+                    <button className="wide line" onClick={() => show('Diplomacy')}>
+                      Back to diplomacy
+                    </button>
+                  </>
+                )}
+                {panel === 'Diplomacy' && (
+                  <>
+                    <button className="line wide compare" onClick={() => show('Compare relations')}>
+                      <Waypoints size={16} />
+                      Compare any two countries
+                    </button>
+                    {s.inbox.length > 0 && (
+                      <details className="file">
+                        <summary>Incoming proposals · {s.inbox.length}</summary>
+                        {s.inbox.map((m) => (
+                          <button className="inbound" key={m.id} onClick={() => dialog(m.id)}>
+                            <Flag id={m.id} />
+                            {nations[m.id].name} · {m.kind}
+                            <ChevronRight size={14} />
+                          </button>
+                        ))}
+                      </details>
+                    )}
+                  </>
+                )}
+                {list && (
                   <>
                     <label className="input">
                       <Search size={18} />
@@ -632,7 +680,7 @@ function App() {
                             </small>
                           </span>
                           {panel === 'Diplomacy' ? (
-                            <em>{relationLabel(s.player,a.id,relationship(s, a.id))}</em>
+                            <em>{relationLabel(s.player, a.id, relationship(s, a.id))}</em>
                           ) : (
                             <ChevronRight size={16} />
                           )}
@@ -674,7 +722,7 @@ function App() {
                     />
                     {panel === 'Country' ? (
                       <>
-                        <Evidence s={s} a={s.player} b={id}/>
+                        <Evidence s={s} a={s.player} b={id} />
                         <Row title="Available oil exports" value={pretty(capacity(s, id)) + ' bbl'} />
                         <button className="wide gold" onClick={() => dialog(id)}>
                           <Handshake />
@@ -704,13 +752,31 @@ function App() {
                       <span>
                         {n.name}
                         <small>
-                          {relationLabel(s.player,id,trust)} · {trust}/100
+                          {relationLabel(s.player, id, trust)} · {trust}/100
                         </small>
                       </span>
                       <button onClick={() => show('Diplomacy')}>Change</button>
                     </div>
-                    <div className="modebar"><button onClick={()=>{if(!ready)modelReady().then(online);enable(ready?!enabled:true)}} disabled={!!pendingText} title="Switch dialogue mode" className={ready&&enabled?'live':''}><i/>{enabled&&ready?'Local AI · '+engineName():ready?'Quick replies · Enable AI':'Rules mode · Check AI'}</button><span>Day {s.day}</span></div>
-                    <Dossier key={id} s={s} id={id}/>
+                    <div className="modebar">
+                      <button
+                        onClick={() => {
+                          if (!ready) modelReady().then(online)
+                          enable(ready ? !enabled : true)
+                        }}
+                        disabled={!!pendingText}
+                        title="Switch dialogue mode"
+                        className={ready && enabled ? 'live' : ''}
+                      >
+                        <i />
+                        {enabled && ready
+                          ? 'Local AI · ' + engineName()
+                          : ready
+                            ? 'Quick replies · Enable AI'
+                            : 'Rules mode · Check AI'}
+                      </button>
+                      <span>Day {s.day}</span>
+                    </div>
+                    <Dossier key={id} s={s} id={id} />
                     <div className="chat" ref={chat} aria-live="polite">
                       <p>
                         {id === buddy
@@ -719,14 +785,31 @@ function App() {
                             ' barrels of oil at $' +
                             price(s, id) +
                             ' each. What are your terms?'
-                          : 'Welcome to the ' + n.name + ' delegation. Our priorities include '+interests(id).focus+'.'}
+                          : 'Welcome to the ' +
+                            n.name +
+                            ' delegation. Our priorities include ' +
+                            interests(id).focus +
+                            '.'}
                       </p>
                       {s.chats[id]?.map((m, i) => (
                         <p className={m.you ? 'me' : ''} key={i}>
                           {m.text}
                         </p>
                       ))}
-                    {pendingText&&<><p className="me">{pendingText}</p><button className="thinking" onClick={()=>{type(pendingText);cancelTurn()}}>Consulting the delegation… · Cancel</button></>}
+                      {pendingText && (
+                        <>
+                          <p className="me">{pendingText}</p>
+                          <button
+                            className="thinking"
+                            onClick={() => {
+                              type(pendingText)
+                              cancelTurn()
+                            }}
+                          >
+                            Consulting the delegation… · Cancel
+                          </button>
+                        </>
+                      )}
                     </div>
                     {draft && (
                       <div className="draft">
@@ -746,11 +829,15 @@ function App() {
                         )}
                         {problem(s, draft) && <p className="warning">{problem(s, draft)}</p>}
                         <div className="action">
-                          <button disabled={!!pendingText} className="line" onClick={() => act('Discard draft')}>
+                          <button
+                            disabled={!!pendingText}
+                            className="line"
+                            onClick={() => act('Discard draft')}
+                          >
                             Discard
                           </button>
                           <button
-                            disabled={!!pendingText||!!problem(s, draft)}
+                            disabled={!!pendingText || !!problem(s, draft)}
                             className="gold"
                             onClick={() => {
                               set(sign(s, draft))
@@ -782,18 +869,21 @@ function App() {
                       }}
                     >
                       <input
-                        disabled={!!pendingText} aria-label="Message"
+                        disabled={!!pendingText}
+                        aria-label="Message"
                         placeholder="Ask for terms or make an offer…"
                         maxLength={500}
                         value={message}
                         onChange={(e) => type(e.target.value)}
                       />
-                      <button aria-label="Send" disabled={!!pendingText||!message.trim()}>
+                      <button aria-label="Send" disabled={!!pendingText || !message.trim()}>
                         <Send size={18} />
                       </button>
                     </form>
                     <p className="note">
-                      {enabled&&ready?'Type freely to negotiate with the local model. Shortcuts draft terms instantly. Only signed agreements take effect.':'Quick replies support oil, trade, peace and aid. For local AI, run the game on localhost with the local AI service or Ollama and qwen3:1.7b.'}
+                      {enabled && ready
+                        ? 'Type freely to negotiate with the local model. Shortcuts draft terms instantly. Only signed agreements take effect.'
+                        : 'Quick replies support oil, trade, peace and aid. For local AI, run the game on localhost with the local AI service or Ollama and qwen3:1.7b.'}
                     </p>
                   </>
                 )}
@@ -1057,8 +1147,13 @@ function App() {
                       signed deals affect your treasury.
                     </p>
                     <h3>Negotiate with governments</h3>
- <p>Open Diplomacy to compare countries or respond to offers. Expand a delegation’s history to see its goals, trust score and sources. Local AI can discuss broader proposals and recall earlier talks. Rules mode and shortcut buttons handle oil, aid, trade and non-aggression. Review every draft before signing.</p>
- <h3>Run the clock</h3>
+                    <p>
+                      Open Diplomacy to compare countries or respond to offers. Expand a delegation’s
+                      history to see its goals, trust score and sources. Local AI can discuss broader
+                      proposals and recall earlier talks. Rules mode and shortcut buttons handle oil,
+                      aid, trade and non-aggression. Review every draft before signing.
+                    </p>
+                    <h3>Run the clock</h3>
                     <p>
                       Press Play or Space. Select the speed to cycle between 1×, 4× and 12×. One day
                       takes ten seconds at 1×. Pause while negotiating to hold today's terms.
@@ -1071,7 +1166,10 @@ function App() {
                     </p>
                     <p className="note">
                       World Order · Single player. World Bank GDP and population with Natural Earth
-                      fallback data. Dates are shown in country profiles. Borders show India’s claimed boundary including PoK and Aksai Chin, using Natural Earth geometry. This is not a map of administrative control. All trust scores are game estimates. News, policies and forecasts are simulated.
+                      fallback data. Dates are shown in country profiles. Borders show India’s claimed
+                      boundary including PoK and Aksai Chin, using Natural Earth geometry. This is not a
+                      map of administrative control. All trust scores are game estimates. News, policies
+                      and forecasts are simulated.
                     </p>
                     <button className="gold wide" onClick={() => show('')}>
                       Return to world
