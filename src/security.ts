@@ -1,4 +1,17 @@
-// National policy and campaign-level outcomes. All force sizes, losses and fronts are simulated.
+import {
+  profiles,
+  initialAllies,
+  guaranteed,
+  restricted,
+  penalties,
+  crises,
+  crisisLevel,
+  inheritedOccupation,
+  zones,
+  unarmed,
+  protectors,
+  restrictions,
+} from './worldStart'
 import countries from './countries.json'
 import geography from '../data/sectors.json'
 import { keyOf, marketWeight, trustBetween, baseline } from './relations.ts'
@@ -24,6 +37,8 @@ export type Order =
   | 'Return territory'
 type Pair = { a: string; b: string }
 export type War = Pair & {
+  since?: string
+  limited?: boolean
   start: number
   orders: Record<string, Posture>
   pressure: number
@@ -46,6 +61,10 @@ type Force = {
   fatigue: number
 }
 type Security = {
+  edition?: string
+  lifted?: string[]
+  returned?: string[]
+  pressure?: Record<string, number>
   wars: War[]
   sanctions: (Pair & { start: number })[]
   bonds: Bond[]
@@ -54,29 +73,77 @@ type Security = {
   log: { day: number; text: string }[]
   warning: Record<string, number>
 }
-export const securityStart = (): Security => ({
-  wars: [],
-  sanctions: [],
-  bonds: [],
-  forces: {},
-  control: {},
-  log: [],
-  warning: {},
-})
+export function securityStart(snapshot = false): Security {
+  const s: Security = {
+    wars: [],
+    sanctions: [],
+    bonds: [],
+    forces: {},
+    control: {},
+    log: [],
+    warning: {},
+  }
+  if (!snapshot) return s
+  s.edition = '2026-12-22'
+  s.pressure = Object.fromEntries(Object.entries(crises).map(([id, c]) => [id, c.level]))
+  s.pressure.PSX = 3
+  s.pressure.LBN = 2
+  s.lifted = []
+  s.returned = []
+  function front(a: string, b: string, since: string, limited = false) {
+    const start = 1 - Math.round((Date.parse(s.edition!) - Date.parse(since)) / 86400000)
+    s.wars.push({
+      a,
+      b,
+      start,
+      since,
+      limited,
+      pressure: 0,
+      orders: { [a]: limited ? 'Hold' : 'Advance', [b]: 'Hold' },
+      losses: { [a]: 0, [b]: 0 },
+      displaced: 0,
+      offered: 0,
+    })
+  }
+  front('RUS', 'UKR', '2022-02-24')
+  front('USA', 'IRN', '2026-02-28', true)
+  front('ISR', 'IRN', '2026-02-28', true)
+  s.log = [
+    {
+      day: 1,
+      text: 'Russia–Ukraine · Full-scale war since February 2022. Initial control from 15 December 2026.',
+    },
+    {
+      day: 1,
+      text: 'Iran conflict · US and Israeli involvement modeled as limited hostilities. No ground front assumed.',
+    },
+  ]
+  return s
+}
 const involves = (p: Pair, id: string) => p.a === id || p.b === id
 export const other = (p: Pair, id: string) => (p.a === id ? p.b : p.a)
 const pair = (p: Pair, a: string, b: string) => (p.a === a && p.b === b) || (p.b === a && p.a === b)
 export const warsOf = (s: State, id: string) => s.security.wars.filter((p) => involves(p, id))
 export const warWith = (s: State, a: string, b: string) => s.security.wars.find((p) => pair(p, a, b))
-export const bond = (s: State, a: string, b: string) => s.security.bonds.find((p) => pair(p, a, b))
+export const bond = (s: State, a: string, b: string) =>
+  s.security.bonds.find((p) => pair(p, a, b)) ??
+  (guaranteed(s, a, b) ? { a, b, kind: 'Alliance' as const, end: Infinity } : undefined)
 export const sanctions = (s: State, a: string, b: string) =>
-  s.security.sanctions.some((p) => p.a === a && p.b === b)
+  s.security.sanctions.some((p) => p.a === a && p.b === b) || !!restricted(s, a, b)
 export const blocked = (s: State, a: string, b: string) =>
-  !!warWith(s, a, b) || s.security.sanctions.some((p) => pair(p, a, b))
-export const allies = (s: State, id: string) =>
-  s.security.bonds.filter((p) => p.kind === 'Alliance' && involves(p, id)).map((p) => other(p, id))
+  !!warWith(s, a, b) ||
+  s.security.sanctions.some((p) => pair(p, a, b)) ||
+  [restricted(s, a, b), restricted(s, b, a)].some(
+    (p) => p?.scope === 'Trade suspension' || p?.scope === 'Broad restrictions',
+  )
+export const allies = (s: State, id: string) => [
+  ...(initialAllies(s, id) ?? []),
+  ...s.security.bonds.filter((p) => p.kind === 'Alliance' && involves(p, id)).map((p) => other(p, id)),
+]
 export const occupied = (s: State, home: string, by?: string) =>
   s.security.control[home]?.filter((owner) => owner && (by ? owner === by : owner !== home)).length || 0
+export const lossOfControl = (s: State, id: string, by?: string) =>
+  Math.min(8, occupied(s, id, by) + inheritedOccupation(s, id, by))
 const gdp = (id: string) => country[id].gdp || 1e8
 const empty = (): Force => ({
   mobilized: false,
@@ -99,13 +166,16 @@ const stability = (s: State, id: string) => (id === s.player ? s.stability : for
 export function military(s: State, id: string) {
   const f = force(s, id),
     pop = country[id].pop
-  const regular = Math.round(
-    Math.min(
-      pop * 0.009,
-      Math.pow(pop, 0.72) * Math.pow(gdp(id) / 1e5, 0.28) * (interests(id).security ? 0.006 : 0.0035),
-    ),
-  )
-  const reserve = Math.round(regular * 0.65)
+  const profile = s.security.edition ? profiles[id] : undefined
+  const regular =
+    profile?.active ??
+    Math.round(
+      Math.min(
+        pop * 0.009,
+        Math.pow(pop, 0.72) * Math.pow(gdp(id) / 1e5, 0.28) * (interests(id).security ? 0.006 : 0.0035),
+      ),
+    )
+  const reserve = profile ? (profile.reserve ?? 0) : Math.round(regular * 0.65)
   const progress = f.mobilized ? limit((s.day - f.changed) / 7, 1) : 0
   const active = Math.max(0, regular + Math.round(progress * reserve) - f.losses + (f.replaced || 0))
   const economy = id === s.player ? s.gdp : gdp(id) * f.output
@@ -115,7 +185,8 @@ export function military(s: State, id: string) {
     (0.2 + readiness(s, id) / 100) *
     (1 - f.fatigue / 160) *
     (funds(s, id) < 0 ? 0.55 : 1) *
-    (1 - occupied(s, id) * 0.07)
+    (1 - lossOfControl(s, id) * 0.07) *
+    (1 - crisisLevel(s, id) * 0.04)
   return {
     ...f,
     regular,
@@ -184,6 +255,7 @@ export function orderProblem(s: State, a: string, b: string, order: Order): stri
     p = bond(s, a, b)
   switch (order) {
     case 'Mobilize':
+      if (s.security.edition && !profiles[a].reserve) return 'No verified reserve contingent available.'
       return f.mobilized
         ? 'Already mobilized.'
         : funds(s, a) < 0.001
@@ -192,6 +264,7 @@ export function orderProblem(s: State, a: string, b: string, order: Order): stri
     case 'Stand down':
       return !f.mobilized ? 'No reserves called up.' : ''
     case 'Declare war':
+      if (s.security.edition && unarmed(a)) return 'No deployable regular military.'
       if (war) return 'Already at war.'
       if (p || inPact(s, a, b)) return 'A binding security treaty prevents war.'
       if (funds(s, a) < 0.002) return 'Insufficient available funds.'
@@ -207,9 +280,14 @@ export function orderProblem(s: State, a: string, b: string, order: Order): stri
           : ''
     case 'Lift sanctions':
       return sanctions(s, a, b) ? '' : 'No sanctions to lift.'
+    case 'Withdraw':
+      if (war?.limited) return 'No ground presence to withdraw.'
+      return war ? '' : 'No active war.'
     case 'Return territory':
-      return !war && occupied(s, b, a) ? '' : 'No occupied sectors to return outside war.'
+      return !war && lossOfControl(s, b, a) ? '' : 'No occupied sectors to return outside war.'
     case 'Advance':
+      if (war?.limited) return 'Limited hostilities have no ground front.'
+      if (s.security.edition && unarmed(a)) return 'No deployable regular military.'
       if (f.fatigue >= 95 || stability(s, a) <= 5 || funds(s, a) < -0.025) return 'Forces exhausted.'
       return war ? '' : 'No active war.'
     default:
@@ -217,6 +295,9 @@ export function orderProblem(s: State, a: string, b: string, order: Order): stri
   }
 }
 function release(s: State, a: string, b: string) {
+  for (const region of zones(s))
+    if (region.home === b && region.controller === a && region.weight)
+      s.security.returned!.push(region.key)
   const sites = s.security.control[b]
   if (!sites) return
   s.security.control[b] = sites.map((x) => (x === a ? '' : x))
@@ -239,6 +320,7 @@ function enact(s: State, a: string, b: string, order: Order) {
     shift(s, a, b, -10, 'Imposed sanctions')
     event(s, name(a) + ' imposes trade sanctions on ' + name(b) + '.')
   } else if (order === 'Lift sanctions') {
+    if (restricted(s, a, b)) s.security.lifted!.push(a + b)
     s.security.sanctions = s.security.sanctions.filter((p) => p.a !== a || p.b !== b)
     shift(s, a, b, 5, 'Lifted sanctions')
     event(s, name(a) + ' lifts sanctions on ' + name(b) + '.')
@@ -293,9 +375,13 @@ export function orderState(state: State, id: string, order: Order) {
 export function treatyProblem(s: State, a: string, b: string, kind: SecurityDeal) {
   const war = warWith(s, a, b)
   if (kind === 'Alliance') {
-    if (blocked(s, a, b) || bond(s, a, b))
+    if (blocked(s, a, b) || bond(s, a, b) || sanctions(s, a, b) || sanctions(s, b, a))
       return 'Resolve the conflict, sanctions or existing treaty first.'
-    if (allies(s, b).length >= 4 || allies(s, a).length >= 4)
+    if (
+      [a, b].some(
+        (id) => s.security.bonds.filter((p) => p.kind === 'Alliance' && involves(p, id)).length >= 4,
+      )
+    )
       return 'A government has reached its four-alliance limit.'
     if (warsOf(s, a).length || warsOf(s, b).length)
       return 'Both sides must be at peace to enter an alliance.'
@@ -307,10 +393,13 @@ export function treatyProblem(s: State, a: string, b: string, kind: SecurityDeal
     return ''
   }
   if (!war) return 'A peace settlement requires an active war.'
-  const days = s.day - war.start
-  if (days < 7) return 'Talks can open after seven days of fighting.'
-  const holding = occupied(s, a, b),
-    lost = occupied(s, b, a)
+  const days = s.day - (war.since ? 1 : war.start)
+  if (days < 7)
+    return war.since
+      ? 'Talks open after seven campaign days.'
+      : 'Talks can open after seven days of fighting.'
+  const holding = lossOfControl(s, a, b),
+    lost = lossOfControl(s, b, a)
   const exhaustion = force(s, b).fatigue
   const resolve =
     (interests(b).security ? 8 : 4) +
@@ -359,28 +448,43 @@ export function bind(s: State, a: string, b: string, kind: SecurityDeal, days: n
 }
 export function supports(s: State, war: War) {
   return allies(s, war.b).filter(
-    (id) => id !== war.a && !warWith(s, id, war.b) && !bond(s, id, war.a) && funds(s, id) > 0,
+    (id) =>
+      !(s.security.edition && protectors[id] === war.b) &&
+      id !== war.a &&
+      !warWith(s, id, war.b) &&
+      !bond(s, id, war.a) &&
+      funds(s, id) > 0,
   )
 }
 export function securityEffects(s: State, id: string) {
   const f = force(s, id),
     wars = warsOf(s, id),
-    abroad = Object.keys(s.security.control).reduce((sum, k) => sum + occupied(s, k, id), 0)
-  const lost = occupied(s, id),
+    abroad =
+      (id === 'RUS' ? inheritedOccupation(s, 'UKR', id) : 0) +
+      Object.keys(s.security.control).reduce((sum, k) => sum + occupied(s, k, id), 0)
+  const internal = crisisLevel(s, id)
+  const lost = lossOfControl(s, id),
     support = s.security.wars.filter((w) => supports(s, w).includes(id)).length
-  const advancing = wars.filter((w) => w.orders[id] === 'Advance').length
+  const intensity = wars.reduce((sum, w) => sum + (w.limited ? 0.2 : 1), 0)
+  const advancing = wars.filter((w) => !w.limited && w.orders[id] === 'Advance').length
   const embargo = new Set(s.security.sanctions.filter((p) => involves(p, id)).map((p) => other(p, id)))
-  let isolation = 0
+  let isolation = penalties(s, id)
   for (const peer of embargo)
     isolation +=
       (sanctions(s, peer, id) ? 0.6 : 0.12) +
       marketWeight(id, peer) * 0.48 +
       marketWeight(peer, id) * 0.16
   const drag =
-    Math.min(12, isolation) + lost * 3.5 + wars.length * 6 + f.damage * 0.18 + (f.mobilized ? 1.2 : 0)
+    internal * 1.4 +
+    Math.min(12, isolation) +
+    lost * 3.5 +
+    intensity * 6 +
+    f.damage * 0.18 +
+    (f.mobilized ? 1.2 : 0)
   const spending =
+    internal * 0.005 +
     (f.mobilized ? 0.016 : 0) +
-    wars.length * 0.055 +
+    intensity * 0.055 +
     advancing * 0.03 +
     abroad * 0.006 +
     support * 0.008 +
@@ -391,12 +495,13 @@ export function securityEffects(s: State, id: string) {
     drag,
     spending,
     approval:
-      -wars.length * 0.055 -
+      -internal * 0.012 -
+      intensity * 0.055 -
       f.fatigue * 0.0009 -
       lost * 0.018 -
       isolation * 0.005 -
       (f.mobilized ? 0.012 : 0),
-    readiness: -wars.length * 0.11 - advancing * 0.12 - support * 0.025 - (funds(s, id) < 0 ? 0.25 : 0),
+    readiness: -intensity * 0.11 - advancing * 0.12 - support * 0.025 - (funds(s, id) < 0 ? 0.25 : 0),
   }
 }
 function distance(x: number, y: number, b: string) {
@@ -417,6 +522,14 @@ function reach(a: string, b: string) {
   return adjacent[a].includes(b) ? 1 : 0.68 / (1 + distance(country[a].x, country[a].y, b) * 0.65)
 }
 function changeControl(s: State, winner: string, loser: string) {
+  if (!occupied(s, winner, loser) && inheritedOccupation(s, winner, loser)) {
+    const region = zones(s)
+      .reverse()
+      .find((r) => r.home === winner && r.controller === loser && r.weight)!
+    s.security.returned!.push(region.key)
+    event(s, name(winner) + ' regains control of ' + region.label + '.')
+    return
+  }
   const liberating = occupied(s, winner, loser) > 0
   const home = liberating ? winner : loser
   const control = (s.security.control[home] ??= Array(8).fill(''))
@@ -446,25 +559,29 @@ function fight(s: State, w: War) {
     B = military(s, b)
   const support = supports(s, w).reduce((n, k) => n + military(s, k).power * 0.22, 0)
   const left = A.power / warsOf(s, a).length
-  const right = (B.power + Math.min(B.power * 0.8, support)) / warsOf(s, b).length
+  // A country without regular forces can still be defended by its treaty partners.
+  const alliedPower = s.security.edition && unarmed(b) ? support : Math.min(B.power * 0.8, support)
+  const right = (B.power + alliedPower) / warsOf(s, b).length
   const attacking = (id: string) => w.orders[id] === 'Advance'
   const retreat = (id: string) => w.orders[id] === 'Withdraw'
   const pressure = (id: string, enemy: string, power: number, opposing: number) => {
-    if (!attacking(id) || !power) return 0
-    const supply = occupied(s, id, enemy) ? 1 : reach(id, enemy) / (1 + occupied(s, enemy, id) * 0.17)
+    if (w.limited || !attacking(id) || !power) return 0
+    const supply = lossOfControl(s, id, enemy)
+      ? 1
+      : reach(id, enemy) / (1 + lossOfControl(s, enemy, id) * 0.17)
     const ratio =
       (power * supply) / Math.max(1, opposing * (retreat(enemy) ? 0.38 : attacking(enemy) ? 1 : 1.18))
     return Math.min(7.5, Math.max(0, (ratio - 0.74) * 6))
   }
   const swing = pressure(a, b, left, right) - pressure(b, a, right, left)
-  w.pressure = w.pressure * 0.99 + swing
-  if (retreat(a) && occupied(s, b, a)) w.pressure -= 18
-  if (retreat(b) && occupied(s, a, b)) w.pressure += 18
+  w.pressure = w.pressure * (w.since ? 0.999 : 0.99) + swing * (w.since ? 0.09 : 1)
+  if (retreat(a) && lossOfControl(s, b, a)) w.pressure -= 18
+  if (retreat(b) && lossOfControl(s, a, b)) w.pressure += 18
   if (Math.abs(w.pressure) >= 100) {
     changeControl(s, w.pressure > 0 ? a : b, w.pressure > 0 ? b : a)
     w.pressure = 0
   }
-  const tempo = attacking(a) || attacking(b) ? 1 : 0.18
+  const tempo = (attacking(a) || attacking(b) ? 1 : 0.18) * (w.limited ? 0.045 : w.since ? 0.45 : 1)
   for (const [id, own, power, opposing] of [
     [a, A, left, right],
     [b, B, right, left],
@@ -482,10 +599,13 @@ function fight(s: State, w: War) {
     w.losses[id] += loss
     f.losses += loss
     f.fatigue = limit(
-      f.fatigue + 0.26 + (loss / Math.max(1, own.active)) * 50 + (funds(s, id) < 0 ? 0.45 : 0),
+      f.fatigue +
+        (w.limited ? 0.08 : 0.26) +
+        (loss / Math.max(1, own.active)) * 50 +
+        (funds(s, id) < 0 ? 0.45 : 0),
     )
-    if (id === b || occupied(s, id)) {
-      const exposure = (1 + occupied(s, id)) * 0.000017 * tempo
+    if (id === b || lossOfControl(s, id)) {
+      const exposure = (1 + lossOfControl(s, id)) * 0.000017 * tempo
       const displaced = Math.min(country[id].pop - f.displaced, Math.ceil(country[id].pop * exposure))
       w.displaced += displaced
       f.displaced += displaced
@@ -507,7 +627,7 @@ function invite(s: State, id: string, kind: SecurityDeal) {
   event(s, name(id) + ' requests talks on ' + kind.toLowerCase() + '.')
 }
 function reviewFront(s: State, w: War) {
-  const days = s.day - w.start
+  const days = s.day - (w.since ? 1 : w.start)
   for (const id of [w.a, w.b]) {
     if (id === s.player) {
       if (force(s, id).fatigue >= 95 || stability(s, id) <= 5 || funds(s, id) < -0.025) {
@@ -520,25 +640,27 @@ function reviewFront(s: State, w: War) {
     }
     const enemy = other(w, id),
       f = military(s, id)
-    if (!f.mobilized && f.fatigue < 45) enact(s, id, enemy, 'Mobilize')
+    if (!w.since && !f.mobilized && f.fatigue < 45) enact(s, id, enemy, 'Mobilize')
     if (days % 7 !== 0) continue
+    if (w.since && days < 28) continue
     const rival = military(s, enemy)
-    w.orders[id] =
-      f.fatigue > 72 || funds(s, id) < 0
+    w.orders[id] = w.limited
+      ? 'Hold'
+      : f.fatigue > 72 || funds(s, id) < 0
         ? 'Withdraw'
         : f.power > rival.power * 0.92 && f.fatigue < 55
           ? 'Advance'
           : 'Hold'
     if (days < 14 || days - w.offered < 14) continue
     const cost =
-      f.fatigue + occupied(s, id, enemy) * 5 + f.damage * 0.5 + Math.max(0, 60 - f.stability) * 0.5
+      f.fatigue + lossOfControl(s, id, enemy) * 5 + f.damage * 0.5 + Math.max(0, 60 - f.stability) * 0.5
     const resolve =
       14 +
       (interests(id).security ? 7 : 0) +
       (id === w.a ? 6 : 0) +
-      Math.min(6, occupied(s, enemy, id) * 2)
+      Math.min(6, lossOfControl(s, enemy, id) * 2)
     if (cost < resolve && days < 119 && funds(s, id) > 0.01) continue
-    const first: Settlement = occupied(s, enemy, id) > 0 && days < 85 ? 'Armistice' : 'Peace'
+    const first: Settlement = lossOfControl(s, enemy, id) > 0 && days < 85 ? 'Armistice' : 'Peace'
     for (const kind of [first, first === 'Peace' ? 'Armistice' : 'Peace'] as const) {
       if (treatyProblem(s, enemy, id, kind)) continue
       if (enemy === s.player) {
@@ -592,6 +714,18 @@ function decide(s: State, a: string) {
       s.security.warning[a + p.b] = Math.max(s.day + 90, s.security.warning[a + p.b] || 0)
     }
   }
+  // Reconsider inherited measures only after sustained de-escalation.
+  if (s.security.edition && s.day > 90 && !atWar) {
+    for (const key of restrictions[a] || []) {
+      if (!key.startsWith(a)) continue
+      const b = key.slice(3)
+      if (!restricted(s, a, b) || warsOf(s, b).length || sanctions(s, b, a)) continue
+      if (trust(b) >= Math.max(45, baseline(a, b).score + 12) || bond(s, a, b)?.kind === 'Peace') {
+        enact(s, a, b, 'Lift sanctions')
+        s.security.warning[key] = s.day + 90
+      }
+    }
+  }
   // Governments independently weigh sanctions on an aggressor against lost exports.
   if (!atWar)
     for (const w of s.security.wars) {
@@ -599,6 +733,7 @@ function decide(s: State, a: string) {
         a === w.a ||
         a === w.b ||
         blocked(s, a, w.a) ||
+        sanctions(s, a, w.a) ||
         bond(s, a, w.a) ||
         s.security.warning[a + w.a] > s.day
       )
@@ -613,6 +748,7 @@ function decide(s: State, a: string) {
       }
     }
   if (atWar) return
+  if (s.security.edition && unarmed(a)) return
   for (const home of Object.keys(s.security.control)) {
     if (
       occupied(s, home, a) &&
@@ -624,13 +760,14 @@ function decide(s: State, a: string) {
   if (f.mobilized && s.day - f.changed >= 30) enact(s, a, foe, 'Stand down')
   const key = a + foe
   if (trust(foe) > 20 || bond(s, a, foe) || inPact(s, a, foe) || s.security.warning[key] > s.day) return
-  if (!blocked(s, a, foe) && marketWeight(a, foe) < 4) {
+  if (!blocked(s, a, foe) && !sanctions(s, a, foe) && marketWeight(a, foe) < 4) {
     enact(s, a, foe, 'Impose sanctions')
     s.security.warning[key] = s.day + 20
     return
   }
   if (
     trust(foe) > 12 ||
+    (s.security.edition && trust(foe) >= baseline(a, foe).score && restricted(s, a, foe)) ||
     !adjacent[a].includes(foe) ||
     warsOf(s, foe).length >= 2 ||
     f.fatigue > 15 ||
@@ -640,6 +777,7 @@ function decide(s: State, a: string) {
   const edge = military(s, a).power / (military(s, foe).power || 1)
   if (edge < 1.18 + allies(s, foe).length * 0.2 || s.security.wars.length >= 5) return
   if (!force(s, a).mobilized) {
+    if (orderProblem(s, a, foe, 'Mobilize')) return
     enact(s, a, foe, 'Mobilize')
     s.security.warning[key] = s.day + 10
     event(s, name(a) + ' threatens war with ' + name(foe) + '.')
@@ -662,6 +800,29 @@ export function securityTurn(s: State) {
     if (id !== s.player) decide(s, id)
   }
   const active = new Set([s.player, ...Object.keys(k.forces)])
+  if (k.edition) {
+    for (const id of Object.keys(restrictions)) active.add(id)
+    active.add('PRK')
+  }
+  if (k.pressure) {
+    for (const id of Object.keys(k.pressure)) {
+      const level = k.pressure[id]
+      if (level <= 0) continue
+      active.add(id)
+      const f = update(s, id)
+      f.damage = limit(f.damage + 0.009 * level)
+      f.displaced = Math.min(
+        country[id].pop,
+        f.displaced + Math.ceil(country[id].pop * level * 0.000003),
+      )
+      if (s.day % 60 === 0) {
+        const recovering = stability(s, id) > 55 && funds(s, id) > 0 && !warsOf(s, id).length
+        k.pressure[id] = limit(level + (recovering ? -0.25 : 0.25), 3)
+        if (!k.pressure[id]) event(s, name(id) + ' reports a sustained reduction in conflict pressure.')
+      }
+    }
+  }
+
   for (const p of [...k.sanctions, ...k.wars]) {
     active.add(p.a)
     active.add(p.b)
@@ -678,8 +839,8 @@ export function securityTurn(s: State) {
         f.replaced = (f.replaced || 0) + trained
       }
       f.fatigue = limit(f.fatigue - 0.19)
-      f.damage = limit(f.damage - 0.035)
-      f.displaced = Math.max(0, Math.floor(f.displaced * 0.995))
+      if (!crisisLevel(s, id)) f.damage = limit(f.damage - 0.035)
+      if (!crisisLevel(s, id)) f.displaced = Math.max(0, Math.floor(f.displaced * 0.995))
     }
     if (id === s.player) continue
     const e = securityEffects(s, id)

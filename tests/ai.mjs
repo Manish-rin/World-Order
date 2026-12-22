@@ -49,7 +49,10 @@ try {
   assert.match(await page.locator('.draft').textContent(), /400,000 barrels at \$79/)
   await click('Close')
   await enter('Pakistan')
-  assert.match(await say('Will you sign a six-month free trade pact with us?'), /stronger ties/)
+  assert.match(
+    await say('Will you sign a six-month free trade pact with us?'),
+    /stronger ties|sanctions/i,
+  )
   assert.equal(await page.locator('.draft').count(), 0)
   await click('Close')
   await enter('France')

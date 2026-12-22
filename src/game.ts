@@ -8,6 +8,7 @@ import {
   treatyProblem,
   type SecurityDeal,
 } from './security.ts'
+import { profiles } from './worldStart'
 import { policy, remember, foreignTurn, type Dossier, type Initiative } from './agents.ts'
 import { trustBetween, baseline } from './relations.ts'
 import countries from './countries.json' with { type: 'json' }
@@ -60,6 +61,7 @@ export type State = {
   need: number
   released: boolean
   relief: boolean
+  oilScenario?: boolean
   shortage: number
   news: { day: number; text: string }[]
   decisionCycle?: number
@@ -74,13 +76,26 @@ export type State = {
   reviewed: boolean
 }
 export const departments = ['Public services', 'Industry & infrastructure', 'Defense', 'Foreign affairs']
-export function newGame(player = 'IND'): State {
+// The budget sliders represent shares of a simulated 24%-of-GDP civilian and defense budget.
+export function openingBudget(id: string, snapshot: boolean) {
+  const f = profiles[id]
+  const defense = !snapshot
+    ? 22
+    : !f.active
+      ? 0
+      : (f.spendingYear ?? 0) >= 2023
+        ? Math.round(f.spending! / 0.24)
+        : 10
+  const services = Math.round(((90 - defense) * 36) / 68)
+  return [services, 90 - defense - services, defense, 10]
+}
+export function newGame(player = 'IND', snapshot = true, oilScenario = !snapshot): State {
   const c = nations[player],
     gdp = c.gdp || 100e6
   return {
     player,
     version: 2,
-    security: securityStart(),
+    security: securityStart(snapshot),
     memory: {},
     inbox: [],
     world: {},
@@ -93,8 +108,9 @@ export function newGame(player = 'IND'): State {
     need: Math.round(clamp(gdp / 3908963, 50, 3000000)),
     released: false,
     relief: false,
+    ...(snapshot ? { oilScenario } : {}),
     shortage: 0,
-    policy: [36, 32, 22, 10],
+    policy: openingBudget(player, snapshot),
     relations: {},
     contracts: [],
     chats: {},
@@ -103,8 +119,20 @@ export function newGame(player = 'IND'): State {
     used: {},
     reviewed: false,
     news: [
-      { day: 1, text: 'Oil prices rise as tanker delays disrupt shipping in the Arabian Sea.' },
-      { day: 1, text: 'Energy exporters invite bids for emergency crude supplies.' },
+      ...(oilScenario
+        ? [
+            {
+              day: 1,
+              text: 'Scenario · Oil prices rise as tanker delays disrupt shipping in the Arabian Sea.',
+            },
+          ]
+        : []),
+      {
+        day: 1,
+        text: snapshot
+          ? 'World baseline · December 2026. Open Defense → World for conflicts, treaties and restrictions.'
+          : 'Energy exporters invite bids for emergency crude supplies.',
+      },
       { day: 1, text: c.name + ' opens a national review of public spending.' },
     ],
   }
@@ -222,18 +250,26 @@ export function offer(s: State, id: string, kind: Deal['kind'] = 'Oil'): Deal {
   }
 }
 export const effects = (s: State, p = s.policy) => {
-  const gap = s.day >= 19 && s.day < 31 ? remaining(s) / s.need : 0
+  const gap = s.oilScenario !== false && s.day >= 19 && s.day < 31 ? remaining(s) / s.need : 0
   const trade = s.contracts.filter((t) => t.kind === 'Trade' && t.status === 'Active').length
   const pact = s.contracts.filter((t) => t.kind === 'Non-aggression' && t.status === 'Active').length
   const impact = securityEffects(s, s.player)
+  const base = openingBudget(s.player, !!s.security.edition)
   const spend = p.reduce((a, b) => a + b, 0)
   return {
     balance: ((0.246 - impact.spending - (0.24 * spend) / 100) * s.gdp) / 365,
     growth:
-      2.5 - impact.drag + (p[1] - 32) * 0.16 + Math.min(trade, 12) * 0.25 - gap * (s.relief ? 4 : 8),
+      2.5 -
+      impact.drag +
+      (p[1] - base[1]) * 0.16 +
+      Math.min(trade, 12) * 0.25 -
+      gap * (s.relief ? 4 : 8),
     stability:
-      impact.approval + (p[0] - 35) * 0.013 + Math.min(pact, 4) * 0.02 - gap * (s.relief ? 0.47 : 1.2),
-    defense: impact.readiness + (p[2] - 21) * 0.025,
+      impact.approval +
+      (p[0] - base[0] + 1) * 0.013 +
+      Math.min(pact, 4) * 0.02 -
+      gap * (s.relief ? 0.47 : 1.2),
+    defense: impact.readiness + (p[2] - base[2] + 1) * 0.025,
     spend,
   }
 }
@@ -289,15 +325,15 @@ export function advance(state: State): State {
   s.stability = clamp(s.stability + e.stability - (available(s) < 0 ? 0.3 : 0))
   s.defense = clamp(s.defense + e.defense)
   s.gdp *= 1 + e.growth / 36500
-  if (s.day === 19)
+  if (s.oilScenario !== false && s.day === 19)
     post(
       s,
       remaining(s)
         ? 'The fuel shortfall is weighing on output and stability.'
         : 'Emergency supplies avert a national fuel shortage.',
     )
-  if (s.day >= 19 && s.day <= 30 && remaining(s)) s.shortage++
-  if (s.day === 31) {
+  if (s.oilScenario !== false && s.day >= 19 && s.day <= 30 && remaining(s)) s.shortage++
+  if (s.oilScenario !== false && s.day === 31) {
     s.report =
       s.shortage === 0
         ? 'Supply secured. No shortage days recorded.'
@@ -388,7 +424,13 @@ export function intervene(state: State, key: 'relief' | 'released' | 'spot') {
   const s = copyState(state)
   const qty = Math.max(0, remaining(s) - pending(s))
   const fee = key === 'relief' ? s.gdp * 0.0001 : key === 'spot' ? qty * (s.market + 22) : 0
-  if (s.day > 30 || available(s) < fee || (key !== 'spot' && s[key]) || (key !== 'relief' && !qty))
+  if (
+    s.oilScenario === false ||
+    s.day > 30 ||
+    available(s) < fee ||
+    (key !== 'spot' && s[key]) ||
+    (key !== 'relief' && !qty)
+  )
     return state
   s.cash -= fee
   if (key === 'released') {

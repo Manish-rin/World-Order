@@ -7,14 +7,14 @@ import type { State } from './game.ts'
 const country = Object.fromEntries(countries.map((c) => [c.id, c]))
 export const keyOf = (a: string, b: string) => (a < b ? a + b : b + a)
 const group = (codes: string) => new Set(codes.split(' '))
-const nato = group(
+export const nato = group(
   'ALB BEL BGR CAN HRV CZE DNK EST FIN FRA DEU GRC HUN ISL ITA LVA LTU LUX MNE NLD MKD NOR POL PRT ROU SVK SVN ESP SWE TUR GBR USA',
 )
-const eu = group(
+export const eu = group(
   'AUT BEL BGR HRV CYP CZE DNK EST FIN FRA DEU GRC HUN IRL ITA LVA LTU LUX MLT NLD POL PRT ROU SVK SVN ESP SWE',
 )
 const quad = group('IND USA JPN AUS')
-const gulf = group('BHR KWT OMN QAT SAU ARE')
+export const gulf = group('BHR KWT OMN QAT SAU ARE')
 const asia = group('BRN KHM IDN LAO MYS MMR PHL SGP THA VNM TLS')
 const treaties = new Set(agreements)
 type Evidence = { score: number; reason: string; url?: string }

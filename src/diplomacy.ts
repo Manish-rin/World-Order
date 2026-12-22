@@ -104,7 +104,7 @@ export function converse(state: State, id: string, text: string): State {
     )
   if (/what if|late|refund|penalt|cancel|breach/.test(q))
     return reply(
-      'Oil settles on the agreed day. War or sanctions cancel pending shipments and forfeit deposits. Drafts can be discarded freely.',
+      'Oil settles on the agreed day. War or trade suspensions cancel pending shipments and forfeit deposits. Drafts can be discarded freely.',
     )
   if (/^(accept|agree|yes|deal|ok)\b/.test(q) && prev)
     return reply('Please confirm the terms on the agreement below to finalize it.')

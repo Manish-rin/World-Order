@@ -1,3 +1,4 @@
+import { restricted, zones, crisisLevel } from './worldStart'
 import { bond, warWith, sanctions, occupied } from './security.ts'
 import { capacity, price, relationship, summary, copyState, nations, lead, type State } from './game.ts'
 import { interests, policy, pairContext, remember } from './agents.ts'
@@ -50,6 +51,11 @@ function context(s: State, id: string, text: string) {
     day: s.day,
     agenda: interests(id),
     security: {
+      tradeMeasures: [restricted(s, id, s.player)?.scope, restricted(s, s.player, id)?.scope],
+      conflictPressure: crisisLevel(s, id),
+      disputedAreas: zones(s)
+        .filter((r) => [r.home, r.controller].includes(id))
+        .map((r) => [r.label, r.controller]),
       atWar: !!warWith(s, s.player, id),
       treaty: bond(s, id, s.player)?.kind,
       playerSanctions: sanctions(s, s.player, id),

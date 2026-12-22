@@ -1,3 +1,6 @@
+import { Profile, WorldFile } from './Snapshot'
+import { profiles, commitments, restricted, inheritedOccupation } from './worldStart'
+import { keyOf } from './relations'
 import { useState } from 'react'
 import {
   Shield,
@@ -23,6 +26,7 @@ import {
   orderState,
   military,
   occupied,
+  lossOfControl,
   sanctions,
   securityEffects,
   supports,
@@ -39,8 +43,14 @@ export function Control({ s, id }: { s: State; id: string }) {
   const owners = s.security.control[id] ?? Array(8).fill('')
   return (
     <div className="sectors">
+      {inheritedOccupation(s, id) > 0 && (
+        <div className="split">
+          <span>Opening occupation remaining</span>
+          <b>{pretty(inheritedOccupation(s, id) * 12.5)}% of area</b>
+        </div>
+      )}
       <div className="split">
-        <span>Home control</span>
+        <span>Campaign sectors held</span>
         <b>{8 - occupied(s, id)} / 8 sectors</b>
       </div>
       <div className="territory">
@@ -70,11 +80,19 @@ export function SecurityStatus({ s, id }: { s: State; id: string }) {
       {war && <p className="red">At war since {date(war.start)}</p>}
       {treaty && (
         <p>
-          {treaty.kind} · Guaranteed until {date(treaty.end)}
+          {Number.isFinite(treaty.end)
+            ? treaty.kind + ' · Guaranteed until ' + date(treaty.end)
+            : commitments[keyOf(s.player, id)].join(' · ')}
         </p>
       )}
-      {sanctions(s, s.player, id) && <p className="red">Your sanctions are in force.</p>}
-      {sanctions(s, id, s.player) && <p className="red">{name(id)} is sanctioning you.</p>}
+      {sanctions(s, s.player, id) && (
+        <p className="red">Your measures · {restricted(s, s.player, id)?.scope || 'Trade sanctions'}</p>
+      )}
+      {sanctions(s, id, s.player) && (
+        <p className="red">
+          {name(id)} · {restricted(s, id, s.player)?.scope || 'Trade sanctions'}
+        </p>
+      )}
       {occupied(s, id) > 0 && <Control s={s} id={id} />}
     </>
   )
@@ -93,9 +111,9 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
     k = s.security,
     wars = warsOf(s, me),
     friends = allies(s, me)
-  const [tab, selectTab] = useState(initial ? 'Orders' : 'Forces')
+  const [tab, selectTab] = useState(initial === 'world' ? 'World' : initial ? 'Orders' : 'Forces')
   const [id, select] = useState(
-    initial ||
+    (initial !== 'world' && initial) ||
       (wars[0]
         ? other(wars[0], me)
         : all.filter((c) => c.id !== me).sort((a, b) => relationship(s, a.id) - relationship(s, b.id))[0]
@@ -244,9 +262,14 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
             </div>
             <div className="split">
               <span>Reserves available</span>
-              <b>{pretty(Math.round(own.reserve * (1 - own.progress)))}</b>
+              <b>
+                {k.edition && !profiles[me].reserve
+                  ? 'Unreported'
+                  : pretty(Math.round(own.reserve * (1 - own.progress)))}
+              </b>
             </div>
           </div>
+          <Profile s={s} id={me} />
           {action(own.mobilized ? 'Stand down' : 'Mobilize')}
           <button className="gold wide" onClick={() => selectTab('Orders')}>
             <Swords />
@@ -263,7 +286,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
             .map((i) => (
               <div key={i.id}>{link(i.id, i.kind + ' proposal · Review terms')}</div>
             ))}
-          <h3>National impact</h3>
+          <h3>National impact · since day one</h3>
           <Control s={s} id={me} />
           <div className="details">
             {[
@@ -281,9 +304,11 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
               </div>
             ))}
           </div>
-          {friends.map((peer) => (
-            <div key={peer}>{link(peer, 'Defense ally · ' + date(bond(s, me, peer)!.end))}</div>
-          ))}
+          {friends
+            .filter((peer) => Number.isFinite(bond(s, me, peer)!.end))
+            .map((peer) => (
+              <div key={peer}>{link(peer, 'Defense ally · ' + date(bond(s, me, peer)!.end))}</div>
+            ))}
           {k.sanctions
             .filter((p) => [p.a, p.b].includes(me))
             .map((p) => (
@@ -296,9 +321,9 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
             <ArrowUpRight />
           </button>
           <p className="note">
-            Personnel and losses are scenario estimates. Readiness responds to defense spending,
-            deployments and cash shortages. Allies provide defensive support automatically at a daily
-            cost.
+            Personnel estimates vary by source. Losses are simulated. Readiness responds to defense
+            spending, deployments and cash shortages. Allies provide defensive support automatically at a
+            daily cost.
           </p>
         </>
       )}
@@ -350,7 +375,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
             <small>Estimated strength before distance, allies and other fronts.</small>
           </div>
           <details className="file">
-            <summary>{name(id)} · Domestic impact</summary>
+            <summary>{name(id)} · Campaign impact</summary>
             <p>
               Output {money(target.economy)} · Stability {Math.round(target.stability)}% · Exhaustion{' '}
               {Math.round(target.fatigue)}%
@@ -364,6 +389,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
               Growth penalty {securityEffects(s, id).drag.toFixed(2)} pts
             </p>
           </details>
+          <Profile s={s} id={id} />
           <SecurityStatus s={s} id={id} />
           {war ? (
             <div className="front">
@@ -384,35 +410,39 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
                 ))}
               </div>
               <p>
-                {war.orders[me] === 'Hold'
-                  ? 'Defend current lines and conserve resources.'
-                  : war.orders[me] === 'Withdraw'
-                    ? 'Relinquish occupied sectors gradually. The war continues until a settlement.'
-                    : 'Press for control at higher cost and risk.'}
+                {war.limited
+                  ? 'Limited hostilities. Only diplomatic settlement can end this front.'
+                  : war.orders[me] === 'Hold'
+                    ? 'Defend current lines and conserve resources.'
+                    : war.orders[me] === 'Withdraw'
+                      ? 'Relinquish occupied sectors gradually. The war continues until a settlement.'
+                      : 'Press for control at higher cost and risk.'}
               </p>
               <div className="split">
                 <span>Front pressure</span>
                 <b>
-                  {war.pressure === 0
-                    ? 'Even'
-                    : (war.pressure > 0 ? war.a : war.b) +
-                      ' · ' +
-                      Math.round(Math.abs(war.pressure)) +
-                      '%'}
+                  {war.limited
+                    ? 'No ground front'
+                    : war.pressure === 0
+                      ? 'Even'
+                      : (war.pressure > 0 ? war.a : war.b) +
+                        ' · ' +
+                        Math.round(Math.abs(war.pressure)) +
+                        '%'}
                 </b>
               </div>
               <div className="split">
-                <span>Military casualties</span>
+                <span>Campaign casualties</span>
                 <b>
                   {compact(war.losses[me])} / {compact(war.losses[id])}
                 </b>
               </div>
               <div className="split">
-                <span>Displaced in conflict</span>
+                <span>Newly displaced</span>
                 <b>{pretty(war.displaced)}</b>
               </div>
               <small>
-                At 100% pressure, one sector changes hands.{' '}
+                {!war.limited && 'At 100% pressure, control shifts by one region or sector. '}
                 {supports(s, war).length
                   ? 'Supporting the defender · ' + supports(s, war).map(name).join(', ')
                   : ''}
@@ -436,7 +466,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
               {allies(s, id).length > 0 && (
                 <p>Defense partners · {allies(s, id).map(name).join(', ')}</p>
               )}
-              {occupied(s, id, me) > 0 && action('Return territory')}
+              {lossOfControl(s, id, me) > 0 && action('Return territory')}
               {!bond(s, me, id) && (
                 <div className="propose">{propose('Alliance', 'Propose defense alliance')}</div>
               )}
@@ -449,7 +479,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
       {tab === 'World' && (
         <>
           <div className="split">
-            <b>Active conflicts</b>
+            <b>Interstate fronts</b>
             <small>{k.wars.length} worldwide</small>
           </div>
           {!k.wars.length && <p>No active wars in this campaign.</p>}
@@ -459,14 +489,17 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
               <span>
                 {name(w.a)} · {name(w.b)}
                 <small>
-                  {s.day - w.start} days · {pretty(w.displaced)} displaced
+                  {w.limited ? 'Limited · ' : ''}
+                  {date(w.start)}
+                  {w.displaced ? ' · ' + pretty(w.displaced) + ' newly displaced' : ''}
                 </small>
               </span>
               <MapPin size={16} />
             </button>
           ))}
-          <h3>Territorial control</h3>
-          {!Object.keys(k.control).length && <p>All sectors are under home control.</p>}
+          <WorldFile s={s} locate={locate} />
+          <h3>Campaign sectors</h3>
+          {!Object.keys(k.control).length && <p>No additional sector changes.</p>}
           {Object.keys(k.control).map((home) => (
             <div key={home}>
               <button className="stateLink" onClick={() => locate(home)}>
@@ -478,7 +511,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
             </div>
           ))}
           <details className="file">
-            <summary>Treaties · {k.bonds.length}</summary>
+            <summary>Campaign treaties · {k.bonds.length}</summary>
             {k.bonds.map((p) => (
               <p key={p.a + p.b}>
                 {name(p.a)} · {name(p.b)}
@@ -488,7 +521,7 @@ export function Defense({ s, initial, update, negotiate, locate, budget, pause }
             ))}
           </details>
           <details className="file">
-            <summary>Sanctions · {k.sanctions.length}</summary>
+            <summary>Campaign sanctions · {k.sanctions.length}</summary>
             {k.sanctions.map((p) => (
               <p key={p.a + p.b}>
                 {name(p.a)} → {name(p.b)} · {date(p.start)}

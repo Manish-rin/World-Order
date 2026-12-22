@@ -1,3 +1,5 @@
+import { Profile, Pacts } from './Snapshot'
+import { arrangements, profiles } from './worldStart'
 import { Defense, SecurityStatus, Control } from './Defense'
 import { blocked, securityEffects, isSecurity, securityText, warsOf, other, warWith } from './security'
 import { engineName, modelReady, applyTurn, interpret } from './intelligence'
@@ -156,6 +158,7 @@ function App() {
   const [small, fold] = useState(window.innerWidth < 760 || window.innerHeight < 620),
     [labels, toggle] = useState(true),
     [notice, notify] = useState(''),
+    [oilScenario, setOilScenario] = useState(false),
     [choice, choose] = useState(''),
     [budget, edit] = useState(s.policy)
   const [manual, slot] = useState(load('save'))
@@ -240,6 +243,7 @@ function App() {
   }
   const restore = (state: State) => {
     set(state)
+    setOilScenario(false)
     run(0)
     setV(home(state.player))
     setLayer('Political')
@@ -266,7 +270,7 @@ function App() {
       setLayer('Control')
       show('Defense')
       notify(nations[attacked.a].name + ' declared war')
-    } else if (s.day === 31 && speed) {
+    } else if (s.oilScenario !== false && s.day === 31 && speed) {
       run(0)
       show('Crisis report')
     } else if (panel === 'Cabinet decision' && !decision(s)) show('')
@@ -312,7 +316,7 @@ function App() {
     [ShieldCheck, 'Stability', Math.round(s.stability) + '%', 'Government'],
   ]
   const issue = decision(s)
-  const crisis = s.day <= 30,
+  const crisis = s.oilScenario !== false && s.day <= 30,
     deficit = remaining(s),
     unfilled = Math.max(0, deficit - pending(s)),
     buddy = partner(s)
@@ -519,50 +523,108 @@ function App() {
                     <ChevronRight />
                   </button>
                 )}
-                <div className="feature">
-                  <div className="art">
-                    <span className={'tag ' + (!deficit || !crisis ? 'clear' : '')}>
-                      <i />
-                      {!crisis ? 'REPORT' : !deficit ? 'SECURED' : 'CRISIS'}
+                {!s.security.edition && (
+                  <button className="briefrow" onClick={() => show('New campaign')}>
+                    <span className="symbol">
+                      <Globe2 />
                     </span>
-                  </div>
-                  <div className="story">
-                    <h2>
-                      {!crisis
-                        ? 'Energy report'
-                        : !deficit
-                          ? 'Fuel supply secured'
-                          : 'Oil supply crisis'}
-                    </h2>
-                    <p>
-                      {s.report ||
-                        (!deficit
-                          ? 'Your emergency stock covers the full shortfall.'
-                          : s.day >= 19
-                            ? 'The shortage is reducing output and public confidence.'
-                            : 'A delayed shipment threatens your national fuel reserves.')}
-                    </p>
-                    <div className="action">
+                    <span>
+                      <small>December 2026 available</small>Start updated campaign
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )}
+                {s.oilScenario === false ? (
+                  <div className="feature">
+                    <div
+                      className="atlasArt"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(105deg,#11283c5c,#11283ceb 78%),url(' +
+                          file('relief.jpg') +
+                          ')',
+                      }}
+                    >
+                      <Globe2 size={94} strokeWidth={0.65} />
                       <span>
-                        <Clock3 size={14} />
-                        {!crisis
-                          ? 'Day 30'
-                          : !deficit
-                            ? 'Resolved'
-                            : s.day < 19
-                              ? 19 - s.day + ' days left'
-                              : 'In progress'}
+                        WORLD ORDER
+                        <br />
+                        <b>22 DEC 2026</b>
                       </span>
-                      <button
-                        className="gold"
-                        onClick={() => show(crisis ? 'Oil supply crisis' : 'Crisis report')}
-                      >
-                        {crisis && deficit ? 'Respond' : 'Review'}
-                        <ArrowRight size={15} />
-                      </button>
+                    </div>
+                    <div className="story">
+                      <h2>Global security</h2>
+                      <p>
+                        {s.security.wars.length} active interstate fronts ·{' '}
+                        {Object.values(s.security.pressure || {}).filter(Boolean).length} countries
+                        affected by armed groups or spillover.
+                      </p>
+                      <div className="action">
+                        <span>
+                          <MapIcon size={14} />
+                          Day {s.day}
+                        </span>
+                        <button className="gold" onClick={() => openDefense('world')}>
+                          World report
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="feature">
+                    <div className="art">
+                      <span className={'tag ' + (!deficit || !crisis ? 'clear' : '')}>
+                        <i />
+                        {!crisis ? 'REPORT' : !deficit ? 'SECURED' : 'CRISIS'}
+                      </span>
+                    </div>
+                    <div className="story">
+                      <h2>
+                        {!crisis
+                          ? 'Energy report'
+                          : !deficit
+                            ? 'Fuel supply secured'
+                            : 'Oil supply crisis'}
+                      </h2>
+                      <p>
+                        {s.report ||
+                          (!deficit
+                            ? 'Your emergency stock covers the full shortfall.'
+                            : s.day >= 19
+                              ? 'The shortage is reducing output and public confidence.'
+                              : 'A delayed shipment threatens your national fuel reserves.')}
+                      </p>
+                      <div className="action">
+                        <span>
+                          <Clock3 size={14} />
+                          {!crisis
+                            ? 'Day 30'
+                            : !deficit
+                              ? 'Resolved'
+                              : s.day < 19
+                                ? 19 - s.day + ' days left'
+                                : 'In progress'}
+                        </span>
+                        <button
+                          className="gold"
+                          onClick={() =>
+                            show(
+                              s.oilScenario === false
+                                ? 'Suppliers'
+                                : crisis
+                                  ? 'Oil supply crisis'
+                                  : 'Crisis report',
+                            )
+                          }
+                        >
+                          {crisis && deficit ? 'Respond' : 'Review'}
+                          <ArrowRight size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <button className="briefrow" onClick={() => dialog(incoming?.id ?? buddy)}>
                   <span className="symbol">
                     <Handshake />
@@ -620,7 +682,13 @@ function App() {
         {layer !== 'Political' && (
           <div className="legend glass">
             {(layer === 'Control'
-              ? ['#459a8a Ally', '#bb5149 War', '#926098 Sanctions', '#e4a44f Occupied']
+              ? [
+                  '#459a8a Ally',
+                  '#bb5149 War',
+                  '#926098 Sanctions',
+                  '#e4a44f Occupied',
+                  ...(s.security.edition ? ['#267782 Separate control', '#a66a46 Conflict'] : []),
+                ]
               : layer === 'Energy'
                 ? ['#39948b Supplier', '#586679 Importer']
                 : layer === 'Economy'
@@ -774,10 +842,22 @@ function App() {
                       {nations[choice].name}
                     </div>
                     <p>
-                      Begin on {date(1)} with a fresh economy and a simulated oil crisis. Your current
+                      Begin on {date(1)} with reported military estimates, selected conflicts, defense
+                      commitments and restrictions. Events after day one are simulated. Your current
                       autosave will be replaced. Your manual save is kept.
                     </p>
-                    <button className="gold wide" onClick={() => restore(newGame(choice))}>
+                    <label className="scenario">
+                      <input
+                        type="checkbox"
+                        checked={oilScenario}
+                        onChange={(e) => setOilScenario(e.currentTarget.checked)}
+                      />{' '}
+                      Add a fictional oil supply crisis
+                    </label>
+                    <button
+                      className="gold wide"
+                      onClick={() => restore(newGame(choice, true, oilScenario))}
+                    >
                       Start as {nations[choice].name}
                     </button>
                     <button className="wide line" onClick={() => show('New campaign')}>
@@ -797,6 +877,7 @@ function App() {
                       title={'GDP · ' + homeNation.gy}
                       value={homeNation.gdp ? money(homeNation.gdp) : 'Unavailable'}
                     />
+                    <Profile s={s} id={homeNation.id} />
                     {panel === 'Country' ? (
                       <>
                         <SecurityStatus s={s} id={id} />
@@ -1098,9 +1179,20 @@ function App() {
                     <Row title="GDP · simulated" value={money(s.gdp)} />
                     <h3>Annual budget</h3>
                     <p>
-                      Allocate a base budget of {money(s.gdp * 0.24)}. Funding above 102.5% of the base
-                      runs a deficit.
+                      Allocate a base budget of {money(s.gdp * 0.24)}. Extra security costs are separate.
                     </p>
+                    {s.security.edition && (
+                      <p>
+                        Defense · {pretty(budget[2] * 0.24)}% of GDP.{' '}
+                        {profiles[s.player].active === 0
+                          ? 'No regular military counted.'
+                          : (profiles[s.player].spendingYear || 0) >= 2023
+                            ? 'Starting allocation rounded from the ' +
+                              profiles[s.player].spendingYear +
+                              ' estimate.'
+                            : 'No recent estimate. Opening allocation modeled.'}
+                      </p>
+                    )}
                     {departments.map((dept, i) => (
                       <label key={dept} className="budget">
                         <span>
@@ -1144,6 +1236,9 @@ function App() {
                       title="Security pacts"
                       value={
                         military.length +
+                        (s.security.edition
+                          ? arrangements.filter((p) => p.members.includes(s.player)).length
+                          : 0) +
                         s.security.bonds.filter((b) => b.a === s.player || b.b === s.player).length
                       }
                     />
@@ -1166,18 +1261,27 @@ function App() {
                     </button>
                     <button
                       className="wide line"
-                      onClick={() => show(crisis ? 'Oil supply crisis' : 'Crisis report')}
+                      onClick={() =>
+                        show(
+                          s.oilScenario === false
+                            ? 'Suppliers'
+                            : crisis
+                              ? 'Oil supply crisis'
+                              : 'Crisis report',
+                        )
+                      }
                     >
-                      Review energy security
+                      {s.oilScenario === false ? 'Find energy suppliers' : 'Review energy security'}
                     </button>
                   </>
                 )}
                 {panel === 'Treaties' && (
                   <>
+                    <Pacts s={s} id={s.player} />
                     {!s.contracts.length && (
                       <p>
-                        No signed agreements yet. Select a delegation to negotiate supplies, security,
-                        aid or trade.
+                        No new agreements in this campaign. Select a delegation to negotiate supplies,
+                        security, aid or trade.
                       </p>
                     )}
                     {s.contracts.map((t, i) => (
@@ -1263,9 +1367,9 @@ function App() {
                     </p>
                     <h3>Secure your fuel supply</h3>
                     <p>
-                      Open the daily briefing. Before day 19, replace the delayed shipment through
-                      negotiations, reserves or an instant purchase. Try offering less per barrel. Only
-                      signed deals affect your treasury.
+                      If you choose the oil crisis scenario, open the daily briefing. Before day 19,
+                      replace the delayed shipment through negotiations, reserves or an instant purchase.
+                      Try offering less per barrel. Only signed deals affect your treasury.
                     </p>
                     <h3>Negotiate with governments</h3>
                     <p>
@@ -1277,21 +1381,21 @@ function App() {
                     <h3>Defense and territory</h3>
                     <p>
                       Choose Defense to mobilize reserves or issue orders. The Control layer shows wars,
-                      sanctions and allies. Stripes mark occupied sectors. Select a country there to
-                      manage relations. Each country has eight simulated sectors of equal strategic
-                      weight.
+                      sanctions and allies. Teal marks areas under separate administration. Stripes show
+                      campaign occupations. Select a country there to manage relations. Each country has
+                      eight simulated sectors of equal strategic weight.
                     </p>
                     <p>
                       Each front divides your forces. Advancing costs more. Holding conserves resources
-                      and withdrawing returns occupied territory. At 100% pressure one sector changes
-                      hands. Occupation reduces local production and costs the occupier money. Damage and
-                      displacement persist after combat.
+                      and withdrawing returns occupied territory. At 100% pressure one sector or region
+                      changes hands. Occupation reduces local production and costs the occupier money.
+                      Damage and displacement persist after combat.
                     </p>
                     <p>
-                      Allies automatically provide defensive assistance at a daily cost. War or sanctions
-                      cancel bilateral trade and pending oil deliveries, forfeiting deposits. Peace
-                      restores borders. Armistices preserve current control. Review worldwide decisions
-                      in Defense → World.
+                      Allies automatically provide defensive assistance at a daily cost. War or trade
+                      suspensions cancel bilateral trade and pending oil deliveries, forfeiting deposits.
+                      Peace restores borders. Armistices preserve current control. Review worldwide
+                      decisions in Defense → World.
                     </p>
                     <h3>Run the clock</h3>
                     <p>
@@ -1301,15 +1405,15 @@ function App() {
                     <h3>Stay in power</h3>
                     <p>
                       Balance industrial growth against public services, defense and your treasury. After
-                      your first 30-day report, a new cabinet decision is due every 30 days. Follow the
-                      news bar for simulated events.
+                      the first month, a new cabinet decision is due every 30 days. Follow the news bar
+                      for simulated events.
                     </p>
                     <p className="note">
                       World Order · Single player. World Bank GDP and population with Natural Earth
                       fallback data. Dates are shown in country profiles. Borders show India’s claimed
-                      boundary including PoK and Aksai Chin, using Natural Earth geometry. This is not a
-                      map of administrative control. All trust scores are game estimates. News, policies
-                      and forecasts are simulated.
+                      boundary including PoK and Aksai Chin, using Natural Earth geometry. The Control
+                      layer distinguishes selected areas under separate administration. All trust scores
+                      are game estimates. News, policies and forecasts are simulated.
                     </p>
                     <button className="gold wide" onClick={() => show('')}>
                       Return to world

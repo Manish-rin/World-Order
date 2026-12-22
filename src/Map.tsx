@@ -1,3 +1,4 @@
+import { administration, zones, crisisLevel } from './worldStart'
 import { sectors, allies, warsOf, sanctions } from './security.ts'
 import { file } from './files.ts'
 import React, { useEffect, useRef, useState } from 'react'
@@ -78,6 +79,7 @@ function tint(s: State, id: string, layer: Layer) {
     if (warsOf(s, id).length) return '#bb5149'
     if (allies(s, s.player).includes(id)) return '#459a8a'
     if (sanctions(s, id, s.player) || sanctions(s, s.player, id)) return '#926098'
+    if (crisisLevel(s, id)) return '#a66a46'
     return '#516578'
   }
   if (layer === 'Relations')
@@ -163,8 +165,33 @@ function cells(id: string) {
   paths.set(id, result)
   return result
 }
+const areas = Object.fromEntries(
+  Object.entries(administration).map(([id, polys]) => {
+    const path = new Path2D()
+    for (const poly of polys)
+      for (const ring of poly) {
+        ring.forEach(([x, y], i) => (i ? path.lineTo(x, -y) : path.moveTo(x, -y)))
+        path.closePath()
+      }
+    return [id, path]
+  }),
+)
 function paintControl(c: Context, s: State, visible: Shape[], layer: Layer, z: number) {
   if (layer !== 'Control' && layer !== 'Political') return
+  if (s.security.edition) {
+    // The base atlas assigns Crimea to Russia. Separate political borders from administration.
+    c.fillStyle = tint(s, 'UKR', layer)
+    c.fill(areas.B89, 'evenodd')
+    if (layer === 'Control') {
+      c.fillStyle = '#267782'
+      c.strokeStyle = '#90f0e3'
+      c.lineWidth = 1.35 / z
+      for (const r of zones(s)) {
+        c.fill(areas[r.key], 'evenodd')
+        c.stroke(areas[r.key])
+      }
+    }
+  }
   for (const { id, path } of visible) {
     const control = s.security.control[id]
     if (!control && !(layer === 'Control' && (id === s.player || warsOf(s, id).length))) continue
@@ -321,9 +348,15 @@ function globe(
     s.player,
     layer,
     selected,
-    JSON.stringify(s.security.control),
+    JSON.stringify([s.security.control, s.security.edition, s.security.returned]),
     layer === 'Control'
-      ? JSON.stringify([s.security.wars.map((w) => w.a + w.b), s.security.bonds, s.security.sanctions])
+      ? JSON.stringify([
+          s.security.wars.map((w) => w.a + w.b),
+          s.security.bonds,
+          s.security.sanctions,
+          s.security.lifted,
+          s.security.pressure,
+        ])
       : '',
     layer === 'Relations' ? JSON.stringify(s.relations) : '',
   ].join()
@@ -602,6 +635,21 @@ function labels(
   }
   if (layer === 'Control') {
     c.font = 'bold 11px Inter'
+    const centers: Record<string, XY> = {
+      UA: [38.3, 48.4],
+      B89: [34.3, 45.3],
+      B08: [74.6, 35.6],
+      B06: [76.7, 36],
+      B07: [79.1, 34.7],
+      B16: [35.7, 33],
+    }
+    if (z >= 10)
+      for (const r of zones(s)) {
+        if (!centers[r.key]) continue
+        const p = project(...centers[r.key])
+        if (!p || !fits(...p, 32, 16)) continue
+        text(r.controller, p[0], p[1], '#9effee', 3)
+      }
     for (const [id, owners] of Object.entries(s.security.control))
       owners.forEach((owner, i) => {
         if (!owner) return
@@ -728,15 +776,26 @@ export function MapView({ view: v, setView, s, layer, selected, select, labels: 
     const c = el.getContext('2d')!
     c.save()
     c.resetTransform()
-    const id = shapes.find(
-      ({ path, bounds: [l, t, b, n], id }) =>
-        nations[id].playable &&
-        lon >= l &&
-        lon <= t &&
-        lat >= b &&
-        lat <= n &&
-        c.isPointInPath(path, lon, -lat, 'evenodd'),
-    )?.id
+    const region =
+      layer === 'Control'
+        ? zones(s).find((r) => c.isPointInPath(areas[r.key], lon, -lat, 'evenodd'))
+        : undefined
+    const crimea =
+      s.security.edition &&
+      (layer === 'Political' || layer === 'Control') &&
+      c.isPointInPath(areas.B89, lon, -lat, 'evenodd')
+    const id =
+      region?.home ||
+      (crimea ? 'UKR' : '') ||
+      shapes.find(
+        ({ path, bounds: [l, t, b, n], id }) =>
+          nations[id].playable &&
+          lon >= l &&
+          lon <= t &&
+          lat >= b &&
+          lat <= n &&
+          c.isPointInPath(path, lon, -lat, 'evenodd'),
+      )?.id
     c.restore()
     return id || ''
   }

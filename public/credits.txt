@@ -5,7 +5,21 @@ Downloaded 22 December 2026. Original observations may be rounded. Game outcomes
 Geography, map relief, ocean bottom and fallback population and GDP from Natural Earth
 https://www.naturalearthdata.com/ (public domain).
 India-view boundaries adapted from Natural Earth Admin 0 countries and disputed areas.
-These show India's claimed extent in Jammu and Kashmir and Ladakh, not current administration.
+The political layer shows India's claimed extent in Jammu and Kashmir and Ladakh.
+Separate administration is indicated on the Control layer.
+Military personnel and expenditure estimates from the CIA World Factbook archive
+https://github.com/factbook/factbook.json with country-level links in the game.
+Additional figures from Global Firepower, the Pontifical Swiss Guard and the IISS-based
+List of countries by number of military and paramilitary personnel, Wikipedia contributors.
+https://en.wikipedia.org/wiki/List_of_countries_by_number_of_military_and_paramilitary_personnel
+https://creativecommons.org/licenses/by-sa/4.0/ — numerical selections and country names normalized.
+Hegre, Håvard, Mihai Croicu, Kristine Eck and Stina Högbladh (2020).
+Introducing the UCDP Candidate Events Dataset. Research & Politics.
+https://ucdp.uu.se/downloads/#candidate — preliminary Oct–Nov 2026 state-based conflict summaries.
+National indicators aggregated for play. https://creativecommons.org/licenses/by/4.0/
+Ukraine control generalized from DeepState, 15 December 2026, via cyterat
+https://github.com/cyterat/deepstate-map-data and Natural Earth disputed areas.
+See Defense → World for links to individual agreements, restrictions, UN briefings and reports.
 Indian Ministry of External Affairs bilateral briefs, https://www.mea.gov.in/foreign-relations.htm
 Government of India Press Information Bureau, https://www.pib.gov.in/
 International Monetary Fund. International Trade in Goods (by partner country),

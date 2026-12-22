@@ -1757,3 +1757,54 @@ em,
     display: none;
   }
 }
+.atlasArt {
+  background: center/cover;
+  color: #ffdb9c;
+  height: clamp(76px, 12.5vh, 128px);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  overflow: hidden;
+}
+.atlasArt svg {
+  filter: drop-shadow(0 1px 4px #000);
+  color: #ffedc5;
+}
+.atlasArt span {
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  line-height: 2;
+  text-shadow: 0 2px 4px #000;
+}
+.atlasArt b {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #fff9ec;
+}
+.file a,
+.command a {
+  color: var(--gold);
+  text-underline-offset: 3px;
+}
+.adminNote {
+  border-left: 3px solid #54b3b1;
+  padding-left: 8px;
+}
+.scenario {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+  margin: 16px 0;
+  cursor: pointer;
+}
+.scenario input {
+  accent-color: var(--gold);
+  width: 17px;
+  height: 17px;
+}
+.legend {
+  max-width: 90%;
+  flex-wrap: wrap;
+  justify-content: center;
+}

@@ -1,0 +1,147 @@
+{
+ "AFG": {
+  "actors": [],
+  "level": 1
+ },
+ "BFA": {
+  "actors": [
+   "JNIM"
+  ],
+  "level": 2
+ },
+ "CAF": {
+  "actors": [
+   "CPC-F",
+   "CPC"
+  ],
+  "level": 1
+ },
+ "CMR": {
+  "actors": [
+   "Ambazonia insurgents",
+   "JAS"
+  ],
+  "level": 1
+ },
+ "COD": {
+  "actors": [
+   "FRN",
+   "CRP",
+   "IS"
+  ],
+  "level": 2
+ },
+ "ETH": {
+  "actors": [
+   "EPFAS",
+   "OLA"
+  ],
+  "level": 3
+ },
+ "HTI": {
+  "actors": [
+   "Viv Ansanm"
+  ],
+  "level": 2
+ },
+ "IRN": {
+  "actors": [
+   "Jaish al-Adl"
+  ],
+  "level": 1
+ },
+ "IRQ": {
+  "actors": [
+   "IS"
+  ],
+  "level": 1
+ },
+ "ISR": {
+  "actors": [
+   "Hamas",
+   "PIJ",
+   "Hezbollah"
+  ],
+  "level": 3
+ },
+ "KEN": {
+  "actors": [
+   "Al-Shabaab"
+  ],
+  "level": 1
+ },
+ "MLI": {
+  "actors": [
+   "JNIM",
+   "FLA",
+   "IS"
+  ],
+  "level": 2
+ },
+ "MMR": {
+  "actors": [
+   "SCEF",
+   "ULA"
+  ],
+  "level": 2
+ },
+ "MOZ": {
+  "actors": [
+   "IS"
+  ],
+  "level": 2
+ },
+ "NER": {
+  "actors": [
+   "IS"
+  ],
+  "level": 1
+ },
+ "NGA": {
+  "actors": [
+   "IS",
+   "Forces of Gwaska Dankarami",
+   "Forces of Muhammad Gwaska"
+  ],
+  "level": 3
+ },
+ "PAK": {
+  "actors": [
+   "TTP",
+   "BRAS",
+   "IMP"
+  ],
+  "level": 3
+ },
+ "SDN": {
+  "actors": [
+   "SFA"
+  ],
+  "level": 3
+ },
+ "SDS": {
+  "actors": [
+   "SPLM/A - IO"
+  ],
+  "level": 2
+ },
+ "SOM": {
+  "actors": [
+   "Al-Shabaab",
+   "Forces of Laftagareen"
+  ],
+  "level": 3
+ },
+ "SYR": {
+  "actors": [
+   "IS"
+  ],
+  "level": 1
+ },
+ "YEM": {
+  "actors": [
+   "Forces of the Presidential Leadership Council"
+  ],
+  "level": 3
+ }
+}

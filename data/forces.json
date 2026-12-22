@@ -1,0 +1,1688 @@
+{
+ "AFG": {
+  "active": 190000,
+  "archive": "south-asia/af.json",
+  "note": "Self-reported defense ministry strength.",
+  "reserve": null,
+  "spending": 3.3,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "AGO": {
+  "active": 100000,
+  "archive": "africa/ao.json",
+  "reserve": null,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ALB": {
+  "active": 7500,
+  "archive": "europe/al.json",
+  "reserve": null,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "AND": {
+  "active": 0,
+  "archive": "europe/an.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "ARE": {
+  "active": 65000,
+  "archive": "middle-east/ae.json",
+  "reserve": null,
+  "spending": 4.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ARG": {
+  "active": 75000,
+  "archive": "south-america/ar.json",
+  "reserve": null,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ARM": {
+  "active": 45000,
+  "archive": "central-asia/am.json",
+  "range": [
+   40000,
+   50000
+  ],
+  "reserve": 210000,
+  "spending": 5.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ATG": {
+  "active": 300,
+  "archive": "central-america-n-caribbean/ac.json",
+  "reserve": 80,
+  "year": 2025
+ },
+ "AUS": {
+  "active": 60000,
+  "archive": "australia-oceania/as.json",
+  "reserve": 21450,
+  "spending": 2.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "AUT": {
+  "active": 22000,
+  "archive": "europe/au.json",
+  "reserve": 109200,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "AZE": {
+  "active": 100000,
+  "archive": "central-asia/aj.json",
+  "reserve": 300000,
+  "spending": 5.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BDI": {
+  "active": 27500,
+  "archive": "africa/by.json",
+  "range": [
+   25000,
+   30000
+  ],
+  "reserve": null,
+  "spending": 3.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BEL": {
+  "active": 23000,
+  "archive": "europe/be.json",
+  "reserve": 5900,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "BEN": {
+  "active": 11000,
+  "archive": "africa/bn.json",
+  "range": [
+   10000,
+   12000
+  ],
+  "reserve": null,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BFA": {
+  "active": 20000,
+  "archive": "africa/uv.json",
+  "reserve": null,
+  "spending": 4.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BGD": {
+  "active": 170000,
+  "archive": "south-asia/bg.json",
+  "reserve": null,
+  "spending": 0.9,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BGR": {
+  "active": 28000,
+  "archive": "europe/bu.json",
+  "reserve": 3000,
+  "spending": 2.1,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "BHR": {
+  "active": 10000,
+  "archive": "middle-east/ba.json",
+  "reserve": null,
+  "spending": 3.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BHS": {
+  "active": 1650,
+  "archive": "central-america-n-caribbean/bf.json",
+  "range": [
+   1500,
+   1800
+  ],
+  "reserve": null,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BIH": {
+  "active": 10000,
+  "archive": "europe/bk.json",
+  "reserve": 6000,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BLR": {
+  "active": 55000,
+  "archive": "europe/bo.json",
+  "range": [
+   50000,
+   60000
+  ],
+  "reserve": 289500,
+  "spending": 2.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BLZ": {
+  "active": 1500,
+  "archive": "central-america-n-caribbean/bh.json",
+  "reserve": 700,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BOL": {
+  "active": 32500,
+  "archive": "south-america/bl.json",
+  "range": [
+   30000,
+   35000
+  ],
+  "reserve": null,
+  "spending": 1.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BRA": {
+  "active": 360000,
+  "archive": "south-america/br.json",
+  "reserve": 1415000,
+  "spending": 1.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BRB": {
+  "active": 600,
+  "archive": "central-america-n-caribbean/bb.json",
+  "reserve": 430,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "BRN": {
+  "active": 7000,
+  "archive": "east-n-southeast-asia/bx.json",
+  "reserve": 700,
+  "spending": 3.0,
+  "spendingYear": 2023,
+  "year": 2025
+ },
+ "BTN": {
+  "active": 7500,
+  "archive": "south-asia/bt.json",
+  "range": [
+   7000,
+   8000
+  ],
+  "reserve": null,
+  "year": 2025
+ },
+ "BWA": {
+  "active": 10000,
+  "archive": "africa/bc.json",
+  "reserve": null,
+  "spending": 3.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CAF": {
+  "active": 12500,
+  "archive": "africa/ct.json",
+  "range": [
+   10000,
+   15000
+  ],
+  "reserve": null,
+  "spending": 2.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CAN": {
+  "active": 75000,
+  "archive": "north-america/ca.json",
+  "reserve": 29100,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "CHE": {
+  "active": 21300,
+  "archive": "europe/sz.json",
+  "note": "Standing contingent. Militia counted separately.",
+  "reserve": 196450,
+  "source": "IISS",
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2024
+ },
+ "CHL": {
+  "active": 70000,
+  "archive": "south-america/ci.json",
+  "reserve": 19100,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CHN": {
+  "active": 2000000,
+  "archive": "east-n-southeast-asia/ch.json",
+  "reserve": 510000,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CIV": {
+  "active": 27500,
+  "archive": "africa/iv.json",
+  "range": [
+   25000,
+   30000
+  ],
+  "reserve": null,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CMR": {
+  "active": 45000,
+  "archive": "africa/cm.json",
+  "range": [
+   40000,
+   50000
+  ],
+  "reserve": null,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "COD": {
+  "active": 125000,
+  "archive": "africa/cg.json",
+  "range": [
+   100000,
+   150000
+  ],
+  "reserve": null,
+  "spending": 1.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "COG": {
+  "active": 13000,
+  "archive": "africa/cf.json",
+  "range": [
+   12000,
+   14000
+  ],
+  "reserve": null,
+  "spending": 1.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "COL": {
+  "active": 260000,
+  "archive": "south-america/co.json",
+  "reserve": 34950,
+  "spending": 3.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "COM": {
+  "active": 600,
+  "archive": "africa/cn.json",
+  "reserve": null,
+  "year": 2023
+ },
+ "CPV": {
+  "active": 1250,
+  "archive": "africa/cv.json",
+  "range": [
+   1000,
+   1500
+  ],
+  "reserve": null,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CRI": {
+  "active": 0,
+  "archive": "central-america-n-caribbean/cs.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CUB": {
+  "active": 50000,
+  "archive": "central-america-n-caribbean/cu.json",
+  "reserve": 39000,
+  "spending": 4.2,
+  "spendingYear": 2020,
+  "year": 2025
+ },
+ "CYP": {
+  "active": 13500,
+  "archive": "europe/cy.json",
+  "range": [
+   12000,
+   15000
+  ],
+  "reserve": 50000,
+  "spending": 1.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "CZE": {
+  "active": 28000,
+  "archive": "europe/ez.json",
+  "reserve": null,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "DEU": {
+  "active": 185000,
+  "archive": "europe/gm.json",
+  "reserve": 34100,
+  "spending": 2.4,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "DJI": {
+  "active": 11000,
+  "archive": "africa/dj.json",
+  "range": [
+   10000,
+   12000
+  ],
+  "reserve": null,
+  "spending": 3.5,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "DMA": {
+  "active": 0,
+  "archive": "central-america-n-caribbean/do.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "DNK": {
+  "active": 17000,
+  "archive": "europe/da.json",
+  "reserve": 44200,
+  "spending": 3.2,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "DOM": {
+  "active": 57500,
+  "archive": "central-america-n-caribbean/dr.json",
+  "range": [
+   55000,
+   60000
+  ],
+  "reserve": null,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "DZA": {
+  "active": 200000,
+  "archive": "africa/ag.json",
+  "reserve": 150000,
+  "spending": 8.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ECU": {
+  "active": 40000,
+  "archive": "south-america/ec.json",
+  "reserve": 118000,
+  "spending": 2.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "EGY": {
+  "active": 450000,
+  "archive": "africa/eg.json",
+  "reserve": 479000,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ERI": {
+  "active": 175000,
+  "archive": "africa/er.json",
+  "range": [
+   150000,
+   200000
+  ],
+  "reserve": null,
+  "spending": 10.0,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "ESP": {
+  "active": 120000,
+  "archive": "europe/sp.json",
+  "reserve": 13800,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "EST": {
+  "active": 7500,
+  "archive": "europe/en.json",
+  "reserve": 41200,
+  "spending": 3.4,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "ETH": {
+  "active": 225000,
+  "archive": "africa/et.json",
+  "range": [
+   150000,
+   300000
+  ],
+  "reserve": null,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "FIN": {
+  "active": 31000,
+  "archive": "europe/fi.json",
+  "reserve": 233000,
+  "spending": 2.8,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "FJI": {
+  "active": 4000,
+  "archive": "australia-oceania/fj.json",
+  "reserve": 6000,
+  "spending": 1.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "FRA": {
+  "active": 200000,
+  "archive": "europe/fr.json",
+  "reserve": 38500,
+  "spending": 2.1,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "FSM": {
+  "active": 0,
+  "archive": "australia-oceania/fm.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "GAB": {
+  "active": 7000,
+  "archive": "africa/gb.json",
+  "reserve": null,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GBR": {
+  "active": 138000,
+  "archive": "europe/uk.json",
+  "reserve": 70450,
+  "spending": 2.4,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "GEO": {
+  "active": 37000,
+  "archive": "central-asia/gg.json",
+  "note": "Upper bound, not an observed headcount.",
+  "reserve": null,
+  "spending": 1.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GHA": {
+  "active": 17500,
+  "archive": "africa/gh.json",
+  "range": [
+   15000,
+   20000
+  ],
+  "reserve": null,
+  "spending": 0.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GIN": {
+  "active": 11000,
+  "archive": "africa/gv.json",
+  "range": [
+   10000,
+   12000
+  ],
+  "reserve": null,
+  "spending": 2.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GMB": {
+  "active": 3500,
+  "archive": "africa/ga.json",
+  "range": [
+   3000,
+   4000
+  ],
+  "reserve": null,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GNB": {
+  "active": 4000,
+  "archive": "africa/pu.json",
+  "reserve": null,
+  "spending": 1.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GNQ": {
+  "active": 2000,
+  "archive": "africa/ek.json",
+  "reserve": null,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GRC": {
+  "active": 112000,
+  "archive": "europe/gr.json",
+  "reserve": 289000,
+  "spending": 2.9,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "GRD": {
+  "active": 0,
+  "archive": "central-america-n-caribbean/gj.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "GTM": {
+  "active": 20000,
+  "archive": "central-america-n-caribbean/gt.json",
+  "reserve": 63850,
+  "spending": 0.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "GUY": {
+  "active": 3500,
+  "archive": "south-america/gy.json",
+  "reserve": 670,
+  "spending": 0.9,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "HND": {
+  "active": 15000,
+  "archive": "central-america-n-caribbean/ho.json",
+  "reserve": 60000,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "HRV": {
+  "active": 15000,
+  "archive": "europe/hr.json",
+  "reserve": 2100,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "HTI": {
+  "active": 2000,
+  "archive": "central-america-n-caribbean/ha.json",
+  "note": "Upper bound, not an observed headcount.",
+  "reserve": null,
+  "year": 2025
+ },
+ "HUN": {
+  "active": 30000,
+  "archive": "europe/hu.json",
+  "reserve": 20000,
+  "spending": 2.1,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "IDN": {
+  "active": 400000,
+  "archive": "east-n-southeast-asia/id.json",
+  "reserve": 400000,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "IND": {
+  "active": 1500000,
+  "archive": "south-asia/in.json",
+  "reserve": 1155000,
+  "spending": 2.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "IRL": {
+  "active": 7500,
+  "archive": "europe/ei.json",
+  "reserve": 4050,
+  "spending": 0.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "IRN": {
+  "active": 600000,
+  "archive": "middle-east/ir.json",
+  "note": "Upper bound, not an observed headcount.",
+  "reserve": 350000,
+  "spending": 2.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "IRQ": {
+  "active": 200000,
+  "archive": "middle-east/iz.json",
+  "reserve": null,
+  "spending": 2.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ISL": {
+  "active": 0,
+  "archive": "europe/ic.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "ISR": {
+  "active": 170000,
+  "archive": "middle-east/is.json",
+  "reserve": 465000,
+  "spending": 8.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ITA": {
+  "active": 170000,
+  "archive": "europe/it.json",
+  "reserve": 14500,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "JAM": {
+  "active": 4000,
+  "archive": "central-america-n-caribbean/jm.json",
+  "reserve": 2580,
+  "spending": 1.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "JOR": {
+  "active": 100000,
+  "archive": "middle-east/jo.json",
+  "reserve": 65000,
+  "spending": 4.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "JPN": {
+  "active": 235000,
+  "archive": "east-n-southeast-asia/ja.json",
+  "range": [
+   230000,
+   240000
+  ],
+  "reserve": 55900,
+  "spending": 1.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "KAZ": {
+  "active": 50000,
+  "archive": "central-asia/kz.json",
+  "reserve": null,
+  "spending": 0.9,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "KEN": {
+  "active": 25000,
+  "archive": "africa/ke.json",
+  "reserve": null,
+  "spending": 1.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "KGZ": {
+  "active": 12500,
+  "archive": "central-asia/kg.json",
+  "range": [
+   10000,
+   15000
+  ],
+  "reserve": null,
+  "spending": 3.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "KHM": {
+  "active": 200000,
+  "archive": "east-n-southeast-asia/cb.json",
+  "reserve": null,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "KIR": {
+  "active": 0,
+  "archive": "australia-oceania/kr.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "KNA": {
+  "active": 200,
+  "archive": "central-america-n-caribbean/sc.json",
+  "reserve": null,
+  "year": 2024
+ },
+ "KOR": {
+  "active": 500000,
+  "archive": "east-n-southeast-asia/ks.json",
+  "reserve": 3100000,
+  "spending": 2.3,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "KOS": {
+  "active": 3300,
+  "archive": "europe/kv.json",
+  "reserve": null,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2024
+ },
+ "KWT": {
+  "active": 17000,
+  "archive": "middle-east/ku.json",
+  "reserve": 23700,
+  "spending": 4.9,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "LAO": {
+  "active": 30000,
+  "archive": "east-n-southeast-asia/la.json",
+  "reserve": null,
+  "spending": 0.2,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "LBN": {
+  "active": 70000,
+  "archive": "middle-east/le.json",
+  "reserve": null,
+  "spending": 2.9,
+  "spendingYear": 2022,
+  "year": 2025
+ },
+ "LBR": {
+  "active": 2000,
+  "archive": "africa/li.json",
+  "reserve": null,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "LBY": {
+  "active": 32000,
+  "archive": "africa/ly.json",
+  "note": "Contested forces. National estimate, divided command.",
+  "reserve": null,
+  "source": "GFP",
+  "year": 2026
+ },
+ "LCA": {
+  "active": 0,
+  "archive": "central-america-n-caribbean/st.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "LIE": {
+  "active": 0,
+  "archive": "europe/ls.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "LKA": {
+  "active": 210000,
+  "archive": "south-asia/ce.json",
+  "reserve": 5500,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "LSO": {
+  "active": 2000,
+  "archive": "africa/lt.json",
+  "reserve": null,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "LTU": {
+  "active": 20000,
+  "archive": "europe/lh.json",
+  "reserve": 12950,
+  "spending": 4.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "LUX": {
+  "active": 900,
+  "archive": "europe/lu.json",
+  "reserve": null,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "LVA": {
+  "active": 9000,
+  "archive": "europe/lg.json",
+  "reserve": 16000,
+  "spending": 3.7,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "MAR": {
+  "active": 220000,
+  "archive": "africa/mo.json",
+  "reserve": 150000,
+  "spending": 4.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MCO": {
+  "active": 0,
+  "archive": "europe/mn.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "MDA": {
+  "active": 6500,
+  "archive": "europe/md.json",
+  "reserve": 58000,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MDG": {
+  "active": 13000,
+  "archive": "africa/ma.json",
+  "reserve": null,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MDV": {
+  "active": 3500,
+  "archive": "south-asia/mv.json",
+  "range": [
+   3000,
+   4000
+  ],
+  "reserve": null,
+  "year": 2025
+ },
+ "MEX": {
+  "active": 260000,
+  "archive": "north-america/mx.json",
+  "reserve": 81500,
+  "spending": 0.9,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MHL": {
+  "active": 0,
+  "archive": "australia-oceania/rm.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "MKD": {
+  "active": 6000,
+  "archive": "europe/mk.json",
+  "reserve": 4850,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "MLI": {
+  "active": 37500,
+  "archive": "africa/ml.json",
+  "range": [
+   35000,
+   40000
+  ],
+  "reserve": null,
+  "spending": 4.3,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MLT": {
+  "active": 2000,
+  "archive": "europe/mt.json",
+  "reserve": 260,
+  "spending": 0.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MMR": {
+  "active": 150000,
+  "archive": "east-n-southeast-asia/bm.json",
+  "reserve": null,
+  "spending": 3.9,
+  "spendingYear": 2023,
+  "year": 2025
+ },
+ "MNE": {
+  "active": 2000,
+  "archive": "europe/mj.json",
+  "reserve": 2800,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "MNG": {
+  "active": 15000,
+  "archive": "east-n-southeast-asia/mg.json",
+  "range": [
+   10000,
+   20000
+  ],
+  "reserve": 137000,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MOZ": {
+  "active": 12000,
+  "archive": "africa/mz.json",
+  "reserve": null,
+  "spending": 2.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MRT": {
+  "active": 17000,
+  "archive": "africa/mr.json",
+  "reserve": null,
+  "spending": 2.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MUS": {
+  "active": 0,
+  "archive": "africa/mp.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "MWI": {
+  "active": 10000,
+  "archive": "africa/mi.json",
+  "reserve": null,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "MYS": {
+  "active": 110000,
+  "archive": "east-n-southeast-asia/my.json",
+  "reserve": 51600,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "NAM": {
+  "active": 12000,
+  "archive": "africa/wa.json",
+  "reserve": null,
+  "spending": 2.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "NER": {
+  "active": 50000,
+  "archive": "africa/ng.json",
+  "reserve": null,
+  "spending": 2.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "NGA": {
+  "active": 140000,
+  "archive": "africa/ni.json",
+  "reserve": null,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "NIC": {
+  "active": 12000,
+  "archive": "central-america-n-caribbean/nu.json",
+  "reserve": null,
+  "spending": 0.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "NLD": {
+  "active": 43000,
+  "archive": "europe/nl.json",
+  "reserve": 6350,
+  "spending": 2.5,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "NOR": {
+  "active": 27000,
+  "archive": "europe/no.json",
+  "reserve": 40000,
+  "spending": 3.4,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "NPL": {
+  "active": 95000,
+  "archive": "south-asia/np.json",
+  "reserve": null,
+  "spending": 1.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "NRU": {
+  "active": 0,
+  "archive": "australia-oceania/nr.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "NZL": {
+  "active": 8800,
+  "archive": "australia-oceania/nz.json",
+  "reserve": 3270,
+  "spending": 1.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "OMN": {
+  "active": 40000,
+  "archive": "middle-east/mu.json",
+  "reserve": null,
+  "spending": 6.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "PAK": {
+  "active": 650000,
+  "archive": "south-asia/pk.json",
+  "reserve": 550000,
+  "spending": 2.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "PAN": {
+  "active": 0,
+  "archive": "central-america-n-caribbean/pm.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "spending": 1.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "PER": {
+  "active": 85000,
+  "archive": "south-america/pe.json",
+  "reserve": 188000,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "PHL": {
+  "active": 145000,
+  "archive": "east-n-southeast-asia/rp.json",
+  "reserve": 131000,
+  "spending": 1.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "PLW": {
+  "active": 0,
+  "archive": "australia-oceania/ps.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "PNG": {
+  "active": 4000,
+  "archive": "east-n-southeast-asia/pp.json",
+  "reserve": null,
+  "spending": 0.3,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "POL": {
+  "active": 235000,
+  "archive": "europe/pl.json",
+  "reserve": 37500,
+  "spending": 4.5,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "PRK": {
+  "active": 1300000,
+  "archive": "east-n-southeast-asia/kn.json",
+  "note": "Upper bound, not an observed headcount.",
+  "reserve": 600000,
+  "year": 2025
+ },
+ "PRT": {
+  "active": 25000,
+  "archive": "europe/po.json",
+  "reserve": 23500,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "PRY": {
+  "active": 15000,
+  "archive": "south-america/pa.json",
+  "reserve": 164500,
+  "spending": 0.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "PSX": {
+  "active": 0,
+  "archive": "middle-east/we.json",
+  "note": "No regular army. PA police and security services are separate.",
+  "reserve": null,
+  "year": 2024
+ },
+ "QAT": {
+  "active": 15000,
+  "archive": "middle-east/qa.json",
+  "reserve": null,
+  "spending": 5.0,
+  "spendingYear": 2023,
+  "year": 2025
+ },
+ "ROU": {
+  "active": 70000,
+  "archive": "europe/ro.json",
+  "reserve": 55000,
+  "spending": 2.3,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "RUS": {
+  "active": 1150000,
+  "archive": "central-asia/rs.json",
+  "range": [
+   1100000,
+   1200000
+  ],
+  "reserve": 1500000,
+  "spending": 7.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "RWA": {
+  "active": 32500,
+  "archive": "africa/rw.json",
+  "range": [
+   30000,
+   35000
+  ],
+  "reserve": null,
+  "spending": 1.3,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SAU": {
+  "active": 250000,
+  "archive": "middle-east/sa.json",
+  "reserve": null,
+  "spending": 7.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SDN": {
+  "active": 104300,
+  "archive": "africa/su.json",
+  "note": "Earlier SAF estimate. Wartime strength uncertain.",
+  "reserve": null,
+  "source": "IISS",
+  "spending": 1.0,
+  "spendingYear": 2021,
+  "year": 2024
+ },
+ "SDS": {
+  "active": 175000,
+  "archive": "africa/od.json",
+  "range": [
+   150000,
+   200000
+  ],
+  "reserve": null,
+  "spending": 2.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SEN": {
+  "active": 25000,
+  "archive": "africa/sg.json",
+  "reserve": null,
+  "spending": 1.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SGP": {
+  "active": 55000,
+  "archive": "east-n-southeast-asia/sn.json",
+  "reserve": 252500,
+  "spending": 3.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SLB": {
+  "active": 0,
+  "archive": "australia-oceania/bp.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "SLE": {
+  "active": 10000,
+  "archive": "africa/sl.json",
+  "reserve": null,
+  "spending": 0.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SLV": {
+  "active": 25000,
+  "archive": "central-america-n-caribbean/es.json",
+  "reserve": 9900,
+  "spending": 1.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SMR": {
+  "active": 0,
+  "archive": "europe/sm.json",
+  "note": "No standing army. Guard and gendarmerie excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "SOM": {
+  "active": 20000,
+  "archive": "africa/so.json",
+  "reserve": null,
+  "spending": 6.0,
+  "spendingYear": 2021,
+  "year": 2025
+ },
+ "SRB": {
+  "active": 25000,
+  "archive": "europe/ri.json",
+  "reserve": 50150,
+  "spending": 2.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "STP": {
+  "active": 500,
+  "archive": "africa/tp.json",
+  "reserve": null,
+  "year": 2023
+ },
+ "SUR": {
+  "active": 2000,
+  "archive": "south-america/ns.json",
+  "reserve": null,
+  "spending": 1.2,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "SVK": {
+  "active": 17000,
+  "archive": "europe/lo.json",
+  "reserve": null,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "SVN": {
+  "active": 6000,
+  "archive": "europe/si.json",
+  "reserve": 950,
+  "spending": 2.0,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "SWE": {
+  "active": 25000,
+  "archive": "europe/sw.json",
+  "reserve": 21500,
+  "spending": 2.5,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "SWZ": {
+  "active": 3000,
+  "archive": "africa/wz.json",
+  "reserve": null,
+  "spending": 1.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SYC": {
+  "active": 500,
+  "archive": "africa/se.json",
+  "reserve": null,
+  "spending": 1.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "SYR": {
+  "active": 100000,
+  "archive": "middle-east/sy.json",
+  "note": "Reconstituted force. Size and integration uncertain.",
+  "reserve": null,
+  "source": "GFP",
+  "spending": 6.5,
+  "spendingYear": 2019,
+  "year": 2026
+ },
+ "TCD": {
+  "active": 37500,
+  "archive": "africa/cd.json",
+  "range": [
+   35000,
+   40000
+  ],
+  "reserve": null,
+  "spending": 3.0,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TGO": {
+  "active": 20000,
+  "archive": "africa/to.json",
+  "reserve": null,
+  "spending": 2.2,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "THA": {
+  "active": 350000,
+  "archive": "east-n-southeast-asia/th.json",
+  "reserve": 200000,
+  "spending": 1.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TJK": {
+  "active": 10000,
+  "archive": "central-asia/ti.json",
+  "reserve": 20000,
+  "spending": 1.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TKM": {
+  "active": 35000,
+  "archive": "central-asia/tx.json",
+  "reserve": null,
+  "spending": 1.9,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "TLS": {
+  "active": 2000,
+  "archive": "east-n-southeast-asia/tt.json",
+  "reserve": null,
+  "spending": 2.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TON": {
+  "active": 600,
+  "archive": "australia-oceania/tn.json",
+  "reserve": null,
+  "spending": 1.8,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TTO": {
+  "active": 5000,
+  "archive": "central-america-n-caribbean/td.json",
+  "reserve": null,
+  "spending": 0.9,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TUN": {
+  "active": 35000,
+  "archive": "africa/ts.json",
+  "reserve": null,
+  "spending": 2.5,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TUR": {
+  "active": 495000,
+  "archive": "middle-east/tu.json",
+  "reserve": 378700,
+  "spending": 2.3,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "TUV": {
+  "active": 0,
+  "archive": "australia-oceania/tv.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "TWN": {
+  "active": 170000,
+  "archive": "east-n-southeast-asia/tw.json",
+  "reserve": 1657000,
+  "spending": 2.4,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "TZA": {
+  "active": 25000,
+  "archive": "africa/tz.json",
+  "reserve": 80000,
+  "spending": 1.3,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "UGA": {
+  "active": 45000,
+  "archive": "africa/ug.json",
+  "reserve": 10000,
+  "spending": 2.0,
+  "spendingYear": 2023,
+  "year": 2025
+ },
+ "UKR": {
+  "active": 925000,
+  "archive": "europe/up.json",
+  "note": "Wartime range, may include mobilized personnel.",
+  "range": [
+   850000,
+   1000000
+  ],
+  "reserve": null,
+  "spending": 4.0,
+  "spendingYear": 2021,
+  "year": 2025
+ },
+ "URY": {
+  "active": 23000,
+  "archive": "south-america/uy.json",
+  "reserve": null,
+  "spending": 2.1,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "USA": {
+  "active": 1280000,
+  "archive": "north-america/us.json",
+  "reserve": 797200,
+  "spending": 3.2,
+  "spendingYear": 2025,
+  "year": 2025
+ },
+ "UZB": {
+  "active": 50000,
+  "archive": "central-asia/uz.json",
+  "reserve": null,
+  "spending": 2.8,
+  "spendingYear": 2019,
+  "year": 2025
+ },
+ "VAT": {
+  "active": 135,
+  "archive": "europe/vt.json",
+  "note": "Swiss Guard authorized establishment, ceremonial protection.",
+  "reserve": null,
+  "source": "Guard",
+  "year": null
+ },
+ "VCT": {
+  "active": 0,
+  "archive": "central-america-n-caribbean/vc.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "VEN": {
+  "active": 137500,
+  "archive": "south-america/ve.json",
+  "range": [
+   125000,
+   150000
+  ],
+  "reserve": 8000,
+  "spending": 0.6,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "VNM": {
+  "active": 450000,
+  "archive": "east-n-southeast-asia/vm.json",
+  "reserve": 5000000,
+  "spending": 1.8,
+  "spendingYear": 2023,
+  "year": 2025
+ },
+ "VUT": {
+  "active": 0,
+  "archive": "australia-oceania/nh.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "WSM": {
+  "active": 0,
+  "archive": "australia-oceania/ws.json",
+  "note": "No regular military. Police and security services excluded.",
+  "reserve": null,
+  "year": null
+ },
+ "YEM": {
+  "active": 40000,
+  "archive": "middle-east/ym.json",
+  "note": "Divided command. Earlier national estimate.",
+  "reserve": null,
+  "source": "IISS",
+  "year": 2024
+ },
+ "ZAF": {
+  "active": 67500,
+  "archive": "africa/sf.json",
+  "range": [
+   65000,
+   70000
+  ],
+  "reserve": 15050,
+  "spending": 0.7,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ZMB": {
+  "active": 16000,
+  "archive": "africa/za.json",
+  "reserve": 3000,
+  "spending": 1.3,
+  "spendingYear": 2024,
+  "year": 2025
+ },
+ "ZWE": {
+  "active": 30000,
+  "archive": "africa/zi.json",
+  "reserve": null,
+  "spending": 0.4,
+  "spendingYear": 2024,
+  "year": 2025
+ }
+}

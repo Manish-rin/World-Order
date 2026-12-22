@@ -6,7 +6,7 @@ import {
   available,
   cost,
   capacity,
-  newGame,
+  newGame as campaign,
   intervene,
   offer,
   problem,
@@ -17,6 +17,8 @@ import {
   type State,
 } from '../src/game.ts'
 import { converse } from '../src/diplomacy.ts'
+// Exercise pre-edition save semantics and the optional oil challenge in the original suite.
+const newGame = (id = 'IND') => campaign(id, false)
 const until = (s: State, day: number) => {
   while (s.day < day) s = advance(s)
   return s
@@ -25,7 +27,12 @@ const talk = (s: State, q: string) => converse(s, 'ARE', q)
 test('every playable government can run its first year', () => {
   assert.equal(all.length, 197)
   for (const c of all) {
-    const s = until(newGame(c.id), 366)
+    const opening = campaign(c.id)
+    assert.equal(
+      opening.policy.reduce((a, b) => a + b, 0),
+      100,
+    )
+    const s = until(opening, 366)
     assert.ok(Number.isFinite(s.cash) && s.gdp > 0 && s.news.length <= 80)
   }
 })
@@ -461,4 +468,87 @@ test('defense proposals use the requested term even without inference', () => {
   assert.equal(s.drafts.FRA.days, 730)
   assert.equal(s.drafts.FRA.kind, 'Alliance')
   assert.equal(s.security.bonds.length, 0)
+})
+
+import { profiles, arrangements, commitments, crises, programs, zones } from '../src/worldStart'
+import { blocked, orderProblem, lossOfControl, bind } from '../src/security'
+test('real opening profiles cover every government and unavailable reserves stay unavailable', () => {
+  const s = campaign()
+  assert.equal(Object.keys(profiles).length, 197)
+  for (const { id } of all) {
+    const f = military(s, id)
+    assert.equal(f.active, profiles[id].active)
+    assert.ok(Number.isFinite(f.power) && f.power >= 0)
+    if (!profiles[id].reserve) assert.ok(orderProblem(s, id, id === 'IND' ? 'USA' : 'IND', 'Mobilize'))
+  }
+  assert.equal(military(s, 'IND').active, 1500000)
+  assert.equal(s.policy[2], 8)
+  assert.equal(campaign('ISL').policy[2], 0)
+  assert.equal(campaign('UKR').policy[2], 10)
+  assert.equal(Object.values(profiles).filter((f) => f.spendingYear).length, 166)
+  assert.equal(military(s, 'IND').reserve, 1155000)
+  assert.equal(military(s, 'ISL').active, 0)
+  assert.ok(orderProblem(s, 'ISL', 'USA', 'Declare war'))
+  for (const p of programs) for (const id of [...p.issuers, ...p.targets]) assert.ok(profiles[id], id)
+  for (const id of Object.keys(crises)) assert.ok(profiles[id], id)
+})
+test('standing commitments deduplicate overlapping treaties and deter attacks', () => {
+  const s = campaign('FRA')
+  assert.equal(arrangements[0].members.length, 32)
+  assert.equal(arrangements[1].members.length, 27)
+  assert.equal(commitments.DEUFRA.length, 2)
+  assert.equal(allies(s, 'FRA').filter((id) => id === 'DEU').length, 1)
+  assert.ok(orderProblem(s, 'FRA', 'DEU', 'Declare war'))
+  assert.ok(!bond(s, 'RUS', 'ARM'))
+  assert.ok(bond(s, 'USA', 'JPN'))
+  assert.ok(!bond(s, 'IND', 'USA'))
+  assert.ok(bond(s, 'PAK', 'SAU'))
+  const war = orderState(campaign('CHN'), 'JPN', 'Declare war')
+  assert.ok(supports(war, warWith(war, 'CHN', 'JPN')!).includes('USA'))
+})
+test('restrictions are directional and targeted measures allow trade', () => {
+  const s = campaign()
+  assert.ok(blocked(s, 'IND', 'PAK'))
+  assert.ok(sanctions(s, 'USA', 'SDN') && !blocked(s, 'USA', 'SDN'))
+  assert.ok(blocked(s, 'CUB', 'USA'))
+  assert.ok(sanctions(s, 'DEU', 'RUS') && !blocked(s, 'DEU', 'RUS'))
+  const a = orderState(s, 'PAK', 'Lift sanctions')
+  assert.ok(!sanctions(a, 'IND', 'PAK') && blocked(a, 'IND', 'PAK'))
+  assert.ok(sanctions(s, 'IND', 'PAK'))
+  assert.deepEqual(migrate(JSON.parse(JSON.stringify(a))), a)
+})
+test('opening fronts, settlement and domestic pressure survive save and time progression', () => {
+  const s = campaign('UKR')
+  assert.equal(s.security.wars.length, 3)
+  assert.equal(s.security.pressure!.SDN, 3)
+  assert.equal(zones(s).filter((r) => r.home === 'IND').length, 3)
+  assert.equal(lossOfControl(s, 'UKR', 'RUS') / 8, 0.19)
+  assert.ok(securityEffects(s, 'SDN').drag > 0)
+  const a = until(s, 20)
+  assert.ok(military(a, 'SDN').displaced > 0)
+  assert.ok(military(a, 'UKR').losses > 0)
+  assert.equal(occupied(a, 'IRN'), 0)
+  assert.ok(orderProblem(a, 'USA', 'IRN', 'Advance'))
+  bind(a, 'UKR', 'RUS', 'Peace', 365)
+  assert.equal(lossOfControl(a, 'UKR', 'RUS'), 0)
+  assert.ok(!warWith(migrate(JSON.parse(JSON.stringify(a))), 'RUS', 'UKR'))
+  assert.equal(zones(s).length, 11)
+  const b = until(campaign(), 121)
+  assert.ok(!b.shortage && !b.report && Number.isFinite(b.cash))
+  assert.ok(!warWith(b, 'IND', 'PAK'))
+  assert.ok(all.every((n) => Number.isFinite(military(b, n.id).power)))
+})
+test('a compact protects its unarmed partner and does not require reciprocal deployment', () => {
+  const chn = orderState(campaign('CHN'), 'PLW', 'Declare war')
+  assert.deepEqual(supports(chn, warWith(chn, 'CHN', 'PLW')!), ['USA'])
+  const attack = orderState(campaign('CHN'), 'USA', 'Declare war')
+  assert.ok(!supports(attack, warWith(attack, 'CHN', 'USA')!).includes('PLW'))
+})
+test('a withdrawal can restore the two inherited regions without creating synthetic sectors', () => {
+  const start = campaign('RUS')
+  const a = until(orderState(start, 'UKR', 'Withdraw'), 15)
+  assert.equal(lossOfControl(a, 'UKR'), 0)
+  assert.equal(a.security.returned?.length, 2)
+  assert.equal(occupied(a, 'RUS'), 0)
+  assert.equal(start.security.returned?.length, 0)
 })
