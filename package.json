@@ -1,0 +1,34 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@types/d3-geo": "^3.1.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "d3-geo": "^3.1.2",
+    "flag-icons": "^7.9.0",
+    "lucide-react": "^1.95.0",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build --base=./ && node scripts/package.mjs",
+    "test": "esbuild tests/game.test.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/game.test.mjs && node node_modules/.cache/game.test.mjs",
+    "preview": "vite preview",
+    "test:browser": "node tests/play.mjs",
+    "ai": "node engine/server.mjs",
+    "test:ai": "node tests/ai.mjs"
+  },
+  "name": "world-order",
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "polygon-clipping": "^0.15.7",
+    "prettier": "^3.10.3"
+  }
+}

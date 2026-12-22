@@ -1,0 +1,214 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  advance,
+  all,
+  available,
+  cost,
+  capacity,
+  newGame,
+  intervene,
+  offer,
+  problem,
+  relationship,
+  reserved,
+  sign,
+  effects,
+  type State,
+} from '../src/game.ts'
+import { converse } from '../src/diplomacy.ts'
+const until = (s: State, day: number) => {
+  while (s.day < day) s = advance(s)
+  return s
+}
+const talk = (s: State, q: string) => converse(s, 'ARE', q)
+test('every playable government can run its first year', () => {
+  assert.equal(all.length, 197)
+  for (const c of all) {
+    const s = until(newGame(c.id), 366)
+    assert.ok(Number.isFinite(s.cash) && s.gdp > 0 && s.news.length <= 80)
+  }
+})
+test('first-day deal, reserve stock and settlement exactly once', () => {
+  const s = newGame(),
+    d = offer(s, 'ARE'),
+    a = sign(s, d)
+  assert.equal(cost(d), 48e6)
+  assert.equal(s.cash - a.cash, 9.6e6)
+  assert.equal(reserved(a), 38.4e6)
+  assert.equal(available(a), s.cash - cost(d))
+  assert.equal(capacity(a, d.id), 0)
+  assert.equal(sign(a, d), a)
+  const b = intervene(a, 'released')
+  assert.equal(b.stock, 400000)
+  assert.equal(intervene(b, 'released'), b)
+  const day14 = until(b, 14)
+  assert.equal(day14.stock, 400000)
+  const day15 = advance(day14)
+  assert.equal(day15.stock, 1e6)
+  assert.equal(reserved(day15), 0)
+  assert.equal(day15.contracts[0].status, 'Delivered')
+  const end = until(day15, 31)
+  assert.equal(end.stock, 1e6)
+  assert.equal(end.shortage, 0)
+  assert.equal(until(s, 31).shortage, 12)
+})
+test('relief softens the shortage without adding barrels', () => {
+  const s = newGame(),
+    a = until(intervene(s, 'relief'), 31),
+    b = until(s, 31)
+  assert.equal(a.shortage, 12)
+  assert.ok(a.stability > b.stability && a.gdp > b.gdp)
+})
+test('offers, counteroffers, rephrasing, binding confirmation and withdrawal', () => {
+  let s = talk(
+    newGame(),
+    'Could you deliver a million barrels before day 18? We can prepay 20% if you guarantee arrival.',
+  )
+  assert.equal(s.drafts.ARE.qty, 600000)
+  assert.equal(s.drafts.ARE.price, 80)
+  assert.equal(s.drafts.ARE.days, 14)
+  s = talk(s, 'Buy 400,000 barrels at $76 each')
+  assert.equal(s.drafts.ARE.qty, 400000)
+  assert.equal(s.drafts.ARE.price, 78)
+  s = talk(s, 'Make it 200,000')
+  assert.equal(s.drafts.ARE.qty, 200000)
+  assert.equal(s.drafts.ARE.price, 78)
+  s = talk(s, 'What if delivery is late?')
+  assert.equal(s.drafts.ARE.qty, 200000)
+  s = talk(s, 'yes')
+  assert.equal(s.contracts.length, 0)
+  s = talk(s, 'Discard draft')
+  assert.equal(s.drafts.ARE, undefined)
+})
+test('aid, pact expiry and trade bonuses', () => {
+  let s = talk(newGame(), 'I offer $50 million in aid')
+  assert.equal(s.drafts.ARE.qty, 50e6)
+  s = sign(s, s.drafts.ARE)
+  assert.ok(relationship(s, 'ARE') > 74)
+  const d = talk(s, 'propose a 2 month trade agreement').drafts.ARE
+  assert.equal(d.days, 60)
+  const a = sign(s, d)
+  assert.ok(problem(a, d))
+  assert.ok(effects(a).growth > effects(s).growth)
+  assert.equal(until(a, 61).contracts[0].status, 'Expired')
+})
+import { decision, resolveDecision } from '../src/game.ts'
+test('cabinet choices are exclusive and refresh after the deadline', () => {
+  const a = until(newGame(), 31)
+  assert.ok(decision(a))
+  const b = resolveDecision(a, 0)
+  assert.ok(b.cash < a.cash && b.defense > a.defense)
+  assert.equal(decision(b), null)
+  assert.equal(resolveDecision(b, 0), b)
+  assert.ok(decision(until(b, 61)))
+  assert.ok(until(a, 61).stability < until(b, 61).stability)
+})
+test('unclear revisions require clarification, depleted offers cannot overspend', () => {
+  const a = talk(newGame(), 'Offer oil')
+  const b = talk(a, 'Cut it by ten')
+  assert.match(b.chats.ARE.at(-1)!.text, /Which term/)
+  assert.deepEqual(a.drafts, b.drafts)
+  b.cash = 1000
+  assert.ok(problem(b, b.drafts.ARE))
+  assert.equal(sign(b, b.drafts.ARE), b)
+})
+
+import {baseline,trustBetween} from '../src/relations'
+import {migrate,attitude} from '../src/game'
+import {interests,policy,pairContext} from '../src/agents'
+import {applyTurn} from '../src/intelligence'
+import shapes from '../public/world.json'
+
+test('all bilateral starting assessments are symmetric with bounded scores and traceable rules',()=>{
+ let count=0,unassessed=0,refs=0
+ for(const [i,a] of all.entries())for(const b of all.slice(i+1)){
+   const ref=baseline(a.id,b.id)
+   assert.deepEqual(ref,baseline(b.id,a.id))
+   assert.ok(Number.isInteger(ref.score)&&ref.score>=0&&ref.score<=100&&ref.reason)
+   if(ref.score===50)unassessed++
+   if(a.id==='IND'||b.id==='IND')assert.ok(ref.url&&new URL(ref.url).hostname.endsWith('.gov.in'), a.id+b.id)
+   if(ref.url)refs++
+   count++
+ }
+ console.log({count,unassessed,refs})
+ assert.equal(count,19306)
+ const s=newGame()
+ for(const [id,expected] of [['PAK','Strained'],['USA','Friendly'],['RUS','Friendly'],['CHN','Neutral']]){
+   assert.equal(attitude(relationship(s,id)),expected)
+   assert.equal(relationship(s,id),relationship(newGame(id),'IND'))
+ }
+ assert.ok(baseline('CHN','PAK').score>80)
+ assert.ok(baseline('UKR','RUS').score<10)
+ assert.ok(baseline('FRA','DEU').score>75)
+ assert.ok(relationship(newGame('IRN'),'ARE')!==74)
+})
+test('legacy campaigns retain changes on new starting scores without changing treaty history',()=>{
+ const s=sign(newGame(),offer(newGame(),'ARE'))
+ const copy=JSON.parse(JSON.stringify(s))
+ delete copy.version;delete copy.memory
+ copy.relations.ARE=76
+ const current=migrate(copy)
+ assert.equal(relationship(current,'ARE'),baseline('IND','ARE').score+2)
+ assert.deepEqual(s.contracts,current.contracts)
+ assert.deepEqual(migrate(current),current)
+})
+test('Pakistan declines, completed transactions and repeated withdrawals affect later offers',()=>{
+ const start=newGame(),refused=converse(start,'PAK','Sign a trade pact')
+ assert.equal(refused.drafts.PAK,undefined)
+ assert.equal(refused.memory.PAK.refusals,1)
+ let s=start
+ for(let i=0;i<3;i++)s=talk(talk(s,'Offer oil'),'Discard draft')
+ assert.ok(policy(s,'ARE').discount<policy(start,'ARE').discount)
+ assert.equal(s.memory.PAK,undefined)
+ assert.equal(s.memory.ARE.withdrawals,3)
+ assert.equal(talk(s,'Offer oil').drafts.ARE.price,80)
+ assert.match(talk(s,'Do you remember our last offer?').chats.ARE.at(-1)!.text,/Withdrew/)
+})
+test('autonomous decisions change third-party ties and produce incoming negotiations',()=>{
+ const s=until(newGame(),30)
+ assert.ok(Object.keys(s.world).length>100)
+ assert.ok(s.inbox.length>0)
+ assert.ok(Object.values(s.world).some(t=>!t.accept))
+ const [k,v]=Object.entries(s.world)[0],a=k.slice(0,3),b=k.slice(3)
+ assert.equal(trustBetween(s,a,b),v.trust)
+ assert.ok(pairContext(s,v.actor).length)
+ assert.notDeepEqual(interests('RUS'),interests('USA'))
+ assert.ok(all.every(c=>interests(c.id).focus))
+})
+test('a model proposal cannot execute a deal and ambiguous speech does not sign',()=>{
+ const s=newGame()
+ const a=applyTurn(s,'ARE','We would like four hundred thousand barrels.',{
+ intent:'oil',quantity:400000,price:78,days:0,reply:'Let us look at the terms.',note:'Discussed four hundred thousand barrels.'})
+ assert.equal(a.drafts.ARE.qty,400000)
+ assert.equal(a.contracts.length,0)
+ assert.equal(a.cash,s.cash)
+ assert.equal(a.chats.ARE[0].text,'We would like four hundred thousand barrels.')
+ assert.ok(a.memory.ARE.notes.length>0)
+})
+test('India-view polygons have unique ownership at representative points',()=>{
+ function owners(x:number,y:number){
+  return shapes.filter(f=>f.polys.some(poly=>poly.filter(ring=>{
+   let inside=false
+   for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+    const [a,b]=ring[i],[c,d]=ring[j]
+    if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside
+   }
+   return inside
+  }).length%2===1)).map(f=>f.id)
+ }
+ for(const [x,y] of [[74.31,35.92],[73.47,34.37],[73.75,33.14],[79.6,35.1],[77.35,35.37],[76.4,36.0],[93.6,27.1]])assert.deepEqual(owners(x,y),['IND'],x+','+y)
+ assert.deepEqual(owners(73.05,33.69),['PAK'])
+ assert.deepEqual(owners(76.8,36),["CHN"])
+ assert.deepEqual(owners(80,37),['CHN'])
+})
+import {contractNumbers} from '../src/numbers'
+test('amounts written out and as digits are preserved even on a missed intent',()=>{
+ assert.equal(contractNumbers('1 million barrels for seventy-nine dollars'),'1 million barrels for 79 dollars')
+ assert.equal(contractNumbers('A grant of two million four hundred thousand dollars'),'A grant of 2400000 dollars')
+ const text='Could you supply four hundred thousand barrels at seventy-nine dollars per barrel?'
+ const a=applyTurn(newGame(),'ARE',text,{intent:'conversation',price:0,days:0,quantity:0,reply:'We will review it.',note:'Oil discussion'})
+ assert.equal(a.drafts.ARE.price,79)
+ assert.equal(a.drafts.ARE.qty,400000)
+ assert.equal(a.chats.ARE.at(-2)!.text,text)
+})

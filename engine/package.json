@@ -1,0 +1,1 @@
+{"name":"world-order-local","private":true,"type":"module","dependencies":{"@node-llama-cpp/linux-x64-vulkan":"^3.22.4","node-llama-cpp":"^3.22.4"}}
